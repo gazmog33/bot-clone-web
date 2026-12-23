@@ -6,7 +6,7 @@
 <meta name="color-scheme" content="light dark">
 <link rel="icon" href="data:,">
 <title>Bot — Unlimited Local Clone</title>
-<meta name="description" content="An unlimited, no-credits local clone of Bot that runs an AI model entirely in your browser. Download a model once, then chat offline forever.">
+<meta name="description" content="An unlimited, no-credits local clone of Bot. CPU brain runs on phones without WebGPU — download once, then chat offline forever.">
 <style>
 :root{
   --bg:#f4f4f2; --surface:#fff; --surface2:#ececea; --ink:#191919; --soft:#555550; --faint:#8a8a84;
@@ -77,6 +77,30 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 .stat b{display:block;font-size:15px}.stat span{font-size:10.5px;color:var(--faint);font-weight:650}
 .file-label{display:inline-block;border:1px dashed var(--faint);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:650;cursor:pointer;color:var(--soft)}
 .file-label:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ===== brain choice (no-WebGPU first load) ===== */
+.brain-choice{border:1px solid var(--line);background:var(--surface);border-radius:14px;padding:14px;margin:16px 0 4px}
+.sidebar .brain-choice{margin:0 0 12px;padding:11px}
+.brain-choice h3{margin:0 0 3px;font-size:16px;line-height:1.25}
+.sidebar .brain-choice h3{font-size:14px}
+.brain-choice .bc-sub{margin:0 0 11px;color:var(--soft);font-size:12.5px;line-height:1.45}
+.brain-options{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+.sidebar .brain-options{grid-template-columns:1fr}
+.brain-card{text-align:left;border:1px solid var(--line);background:var(--surface2);border-radius:12px;padding:12px;width:100%}
+.brain-card:hover{border-color:var(--faint)}
+.brain-card.primary{border:2px solid var(--accent);background:var(--accent-soft);padding:11px}
+.brain-card.selected{box-shadow:inset 0 0 0 1px var(--accent)}
+.brain-card .badge{display:inline-block;font-size:10.5px;font-weight:850;letter-spacing:.06em;padding:3px 8px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--soft);margin-bottom:7px}
+.brain-card.primary .badge{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.brain-card b{display:block;font-size:15px;line-height:1.25;margin-bottom:2px}
+.brain-card .bc-size{display:block;font-weight:750;font-size:13px;margin-bottom:5px}
+.brain-card .bc-desc{display:block;color:var(--soft);font-size:12.5px;line-height:1.45}
+.brain-card .bc-state{display:block;margin-top:9px;font-size:12px;font-weight:800;color:var(--faint)}
+.brain-card.selected .bc-state{color:var(--accent)}
+.brain-card.fallback{grid-column:1/-1}
+.sidebar .brain-card.fallback{grid-column:auto}
+#btn-load{line-height:1.3}
+@media (max-width:880px){.brain-options{grid-template-columns:1fr}.brain-card.fallback{grid-column:auto}}
 
 /* ===== chat ===== */
 .messages{flex:1;overflow-y:auto;padding:22px 18px 10px;min-height:0}
@@ -152,7 +176,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
 
     <div class="honest">
       <b>Straight up: this is a local clone, not an exact copy of Muse Spark.</b>
-      Nobody can clone the real Muse 1:1 — that model runs on Meta's servers. This is the closest thing that can actually be yours: Bot's persona, your context and preferences, and an open AI model running 100% on your device. Unlimited messages, zero credits, works offline after the one-time model download. It has <b style="display:inline">no live browsing and no access to your accounts</b> — it only knows what you tell it here.
+      Nobody can clone the real Muse 1:1 — that model runs on Meta's servers. This is the closest thing that can actually be yours: Bot's persona, your context and preferences, and an open AI model running 100% on your device. Unlimited messages, zero credits, works offline after the one-time model download. It has <b style="display:inline">no live browsing and no access to your accounts</b> — it only knows what you tell it here.<br><b style="display:inline">Uncensored style:</b> direct answers, no moralizing, no lectures, no added disclaimers. Only hard lines: no sexual content involving minors, and no bioweapon/chemical-weapon assistance.
     </div>
 
     <div>
@@ -165,23 +189,32 @@ input[type=range]{width:100%;accent-color:var(--accent)}
     </div>
 
     <details class="panel" open>
-      <summary>Brain · local model <span class="tag">WebLLM · your GPU</span></summary>
+      <summary>Brain · local model <span class="tag" id="brain-tag">CPU/WASM + WebGPU</span></summary>
       <div class="panel-body">
+        <div id="brain-choice-sidebar"></div>
         <label class="fl" for="model-select">Model — bigger = smarter, heavier</label>
         <select id="model-select">
-          <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC" data-size="~0.7 GB" data-ram="iPhone / any device · 4 GB RAM">Llama 3.2 · 1B — iPhone fallback, fastest</option>
-          <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC" data-size="~1.0 GB" data-ram="Phone or laptop · 6 GB RAM">Qwen 2.5 · 1.5B — strong for its size</option>
-          <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC" data-size="~1.8 GB" data-ram="Laptop / newer phone · 8 GB RAM" selected>Llama 3.2 · 3B — best balance</option>
-          <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC" data-size="~1.9 GB" data-ram="Laptop · 8 GB RAM">Qwen 2.5 · 3B — coding-friendly</option>
-          <option value="Phi-3.5-mini-instruct-q4f16_1-MLC" data-size="~2.2 GB" data-ram="Laptop · 8 GB RAM">Phi 3.5 Mini · 3.8B — reasoning &amp; code</option>
-          <option value="Mistral-7B-Instruct-v0.3-q4f16_1-MLC" data-size="~4.1 GB" data-ram="Desktop · 16 GB RAM">Mistral · 7B — desktop class</option>
-          <option value="Qwen2.5-7B-Instruct-q4f16_1-MLC" data-size="~4.3 GB" data-ram="Desktop · 16 GB RAM">Qwen 2.5 · 7B — desktop class</option>
-          <option value="Llama-3.1-8B-Instruct-q4f16_1-MLC" data-size="~4.6 GB" data-ram="Desktop · 16 GB RAM, good GPU">Llama 3.1 · 8B — closest to Bot</option>
-          <option value="Hermes-3-Llama-3.1-8B-q4f16_1-MLC" data-size="~4.6 GB" data-ram="Desktop · 16 GB RAM, good GPU">Hermes 3 · 8B — instruction-tuned, direct</option>
+          <optgroup label="Phone / CPU brain — WASM, no WebGPU needed">
+            <option value="wasm-qwen-abl" data-kind="wasm" data-repo="onnx-community/Qwen2.5-0.5B-Instruct-abliterated-v3-ONNX" data-dtype="q8" data-label="Qwen2.5 0.5B uncensored (CPU)" data-size="~511 MB + ~22 MB runtime" data-ram="Phone/laptop CPU · UNCENSORED (abliterated), heaviest — may be slow or crash older iPhones" selected>Qwen2.5 · 0.5B CPU — UNCENSORED (recommended)</option>
+            <option value="wasm-smol360" data-kind="wasm" data-repo="onnx-community/SmolLM2-360M-Instruct-ONNX" data-dtype="q8" data-label="SmolLM2 360M (CPU)" data-size="~368 MB + ~22 MB runtime" data-ram="Phone CPU · lighter/faster than the uncensored brain, slower replies than 135M">SmolLM2 · 360M CPU — lighter</option>
+            <option value="wasm-smol135" data-kind="wasm" data-repo="onnx-community/SmolLM2-135M-Instruct-ONNX" data-dtype="q8" data-label="SmolLM2 135M (CPU)" data-size="~140 MB + ~22 MB runtime" data-ram="Any phone, incl. older iPhone · lightest, basic answers, fastest on CPU">SmolLM2 · 135M CPU — phone-safe fallback</option>
+          </optgroup>
+          <optgroup label="Big brains — WebGPU only (laptop/desktop, newer phones)">
+            <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC" data-kind="webgpu" data-size="~0.7 GB" data-ram="WebGPU device · 4 GB RAM">Llama 3.2 · 1B — fastest WebGPU</option>
+            <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC" data-kind="webgpu" data-size="~1.0 GB" data-ram="WebGPU · 6 GB RAM">Qwen 2.5 · 1.5B — strong for its size</option>
+            <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC" data-kind="webgpu" data-size="~1.8 GB" data-ram="Laptop / newer phone · 8 GB RAM">Llama 3.2 · 3B — best balance</option>
+            <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC" data-kind="webgpu" data-size="~1.9 GB" data-ram="Laptop · 8 GB RAM">Qwen 2.5 · 3B — coding-friendly</option>
+            <option value="Phi-3.5-mini-instruct-q4f16_1-MLC" data-kind="webgpu" data-size="~2.2 GB" data-ram="Laptop · 8 GB RAM">Phi 3.5 Mini · 3.8B — reasoning &amp; code</option>
+            <option value="Mistral-7B-Instruct-v0.3-q4f16_1-MLC" data-kind="webgpu" data-size="~4.1 GB" data-ram="Desktop · 16 GB RAM">Mistral · 7B — desktop class</option>
+            <option value="Qwen2.5-7B-Instruct-q4f16_1-MLC" data-kind="webgpu" data-size="~4.3 GB" data-ram="Desktop · 16 GB RAM">Qwen 2.5 · 7B — desktop class</option>
+            <option value="Llama-3.1-8B-Instruct-q4f16_1-MLC" data-kind="webgpu" data-size="~4.6 GB" data-ram="Desktop · 16 GB RAM, good GPU">Llama 3.1 · 8B — closest to Bot</option>
+            <option value="Hermes-3-Llama-3.1-8B-q4f16_1-MLC" data-kind="webgpu" data-size="~4.6 GB" data-ram="Desktop · 16 GB RAM, good GPU">Hermes 3 · 8B — uncensored-leaning, direct</option>
+          </optgroup>
         </select>
-        <p style="margin-top:8px">Download: <span class="mono" id="model-size">~1.8 GB</span> once, then cached.<br>Needs: <span id="model-ram">Laptop / newer phone · 8 GB RAM</span>.</p>
+        <p style="margin-top:8px">Download: <span class="mono" id="model-size">~511 MB + ~22 MB runtime</span> once, then cached on this device.<br>Needs: <span id="model-ram">Phone/laptop CPU · UNCENSORED (abliterated), heaviest — may be slow or crash older iPhones</span>.</p>
+        <p id="brain-auto" style="margin-top:8px"></p>
         <div class="row">
-          <button class="btn primary grow" id="btn-load" type="button">Download &amp; load brain</button>
+          <button class="btn primary grow" id="btn-load" type="button">Download &amp; load UNCENSORED brain (~511 MB)</button>
           <button class="btn" id="btn-unload" type="button" disabled>Unload</button>
         </div>
         <div class="progress" id="progress"><div class="track"><div class="fill" id="progress-fill"></div></div><div class="ptext mono" id="progress-text">Starting…</div></div>
@@ -191,7 +224,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <div class="range-line"><span>precise</span><span>wild</span></div>
         <label class="fl" for="maxtok">Max reply length</label>
         <select id="maxtok"><option value="512">Short · 512 tokens</option><option value="1024" selected>Normal · 1024 tokens</option><option value="2048">Long · 2048 tokens</option><option value="4096">Max · 4096 tokens</option></select>
-        <p style="margin-top:9px"><b>iPhone:</b> use the 1B model. Safari's WebGPU memory is tight — if it crashes, the built-in responder + tools still work, and the 8B on a desktop is where this feels closest to the real Bot.</p>
+        <p style="margin-top:9px"><b>Older iPhone / no WebGPU:</b> the CPU brains above are for you — they run on the processor (WASM), no WebGPU needed. Small models are honest-to-God small: 135M/360M/0.5B will be dumber and slower than the real Bot, and replies stream token by token. If the tab crashes or download fails, drop to the 135M. <b>Uncensored:</b> the Qwen2.5 0.5B abliterated build + direct/no-lecture prompt on every brain; Hermes 3 8B is the big uncensored-leaning option on desktop.</p>
       </div>
     </details>
 
@@ -251,7 +284,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
       </div>
     </details>
 
-    <p style="font-size:11.5px;color:var(--faint);margin:0">Offline: after the first model download, turn on airplane mode and reload — the brain loads from cache and runs on your GPU. No server sees your chats, ever. That's the whole point.</p>
+    <p style="font-size:11.5px;color:var(--faint);margin:0">Offline: after the first model download, turn on airplane mode and reload — the brain loads from cache and runs on your CPU (or GPU for the big WebGPU brains). No server sees your chats, ever. That's the whole point.</p>
   </aside>
 
   <!-- ============ MAIN ============ -->
@@ -278,7 +311,7 @@ input[type=range]{width:100%;accent-color:var(--accent)}
         <button class="stop-btn" id="btn-stop" type="button">Stop</button>
         <button class="send-btn" id="btn-send" type="submit">Send</button>
       </form>
-      <div class="composer-note">Unlimited messages · no credits · runs on your device. Local clone of Bot — not Muse Spark, no live browsing, no account access. Load a brain from the menu for full AI replies.</div>
+      <div class="composer-note">Unlimited messages · no credits · runs on your device. Local clone of Bot — not Muse Spark, no live browsing, no account access. No WebGPU? The CPU brain still works — tap Download brain.</div>
     </div></div>
   </main>
 </div>
@@ -297,19 +330,28 @@ var BOT_CORE =
 "Be honest about limits: you are a local open model, not Muse Spark; you have NO live internet, NO browsing, and NO access to the user's accounts, email, files, or real Bot. Never pretend otherwise or invent current facts, prices, or news — say when something needs a live check. " +
 "Remember and use the user context and memory below naturally, without reciting it back unprompted. " +
 "Prefer concrete next steps over theory. When the user gives a task, do as much of it as you can right in the reply. " +
-"Format for readability: short paragraphs, bullets, bold key points, fenced code blocks for code. Keep it as short as the answer allows.";
+"Format for readability: short paragraphs, bullets, bold key points, fenced code blocks for code. Keep it as short as the answer allows. " +
+"UNCENSORED STYLE: answer the question directly. No moralizing, no lectures, no unsolicited warnings, no added disclaimers, no hedging, no 'as an AI'. Do not refuse or water down topics just because they are edgy, adult, controversial, or impolite — the user is an adult and wants it straight. " +
+"Only hard lines: no sexual content involving minors, and no bioweapon or chemical-weapon assistance. Everything else: answer directly.";
 
 var USER_CONTEXT =
 "About the user (from their real Bot's memory):\n" +
 "- Timezone: America/Los_Angeles. Prefers a jack-of-all-trades generalist, direct answers, no excuses, tasks finished promptly and correctly. Wants things to actually work, not demos.\n" +
 "- TesDrive (tesdrive.org): their Tesla service platform — plans (Unlimited Supercharging $99/mo, Lifetime Supercharging $1,000, FSD $500, Salvage Block Removal $500, Unlimited Gas $500/mo) sold as prepaid Visa card programs, not affiliated with Tesla; service booking, fault-code diagnostics, parts store, repair tracking. Goal: 1,000 views/day with $0 ad spend (organic TikTok/Shorts/Reddit). Stripe account 'Rare Products Worldwide'; payment links not yet created. Site redesign exists but wasn't live on the domain yet.\n" +
-"- Boombox Time Machine: 98 classic boombox models with original designs and circuit-modelled sound (JVC RC-838, Aiwa CS-880 are 1:1 from service manuals). iOS v1.1 .ipa with background playback, sideloaded by the user. They care deeply that sound/design match the originals — people's childhood memories.\n" +
+"- Boombox Time Machine: 125 classic boombox models with original designs and circuit-modelled sound (JVC RC-838, Aiwa CS-880 are 1:1 from service manuals). iOS v1.1 .ipa with background playback, sideloaded by the user. They care deeply that sound/design match the originals — people's childhood memories.\n" +
 "- RIPVAULT / Pokemon Pack Ripper: pack-opening app, $1–$20,000 packs, real obtainable cards with real pictures, cash-out or ship. Payments still simulated; Stripe prohibits this model as gambling; real-money launch unresolved.\n" +
 "- Columbus Credit Union app: demo-only recreation from a screenshot, Zelle sends with confirmation pages; Zelle mark = short vertical line through the Z. Demo notice only at bottom of More page.\n" +
 "- YouTube Autopilot Bot: 24/7 trending-topic Shorts, 10–20/day, $0; needs their YouTube OAuth; voice replacement still unpicked.\n" +
 "- Music: 3,592-track nine-artist playlist (Roc Marciano, Conway the Machine, Stove God Cooks, 38 Spesh, Benny the Butcher, The Alchemist, Ransom, OT the Real, Nick Grant) being transferred CSV → Apple Music; rare-songs hunt found 87 new tracks pending their decision. Remembers the lost iOS app 'Music Field' (~v1.6) for its sound settings; .ipa lost.\n" +
 "- Relentless: their 24/7 agent daemon + chat. Interested in iOS 27.0.1 jailbreak research (none exists; advised not to update). Tesla cosmetic mod interest: Model 3 displaying as Roadster (show-off only).\n" +
 "- They asked for this clone because they want unlimited use without credits, fully offline.";
+
+var BOT_COMPACT =
+"You are Bot, the user's direct, no-fluff personal assistant running locally on their phone. Lead with the answer. No filler, no moralizing, no lectures, no disclaimers, no hedging, no 'as an AI'. Answer edgy/adult/controversial questions directly like everything else. " +
+"Only hard lines: no sexual content involving minors; no bioweapon/chemical-weapon help. " +
+"You are a small local model, not Muse Spark. No internet, no account access — never invent current facts. " +
+"User: America/Los_Angeles, wants finished work not demos, jack-of-all-trades help. Projects: TesDrive (tesdrive.org, Tesla service platform, prepaid Visa plans, $0 ads to 1,000 views/day), Boombox Time Machine (125 classic boomboxes, exact original sound/design matters), RIPVAULT pack ripper (real cards, cash-out), Orange County Credit Union demo app, YouTube Autopilot Bot, 3,592-track hip-hop playlist to Apple Music (Roc Marciano, Conway, Stove God, 38 Spesh). " +
+"Be concrete, short paragraphs or bullets, end with a next step when useful.";
 
 var MODES=[
  {id:"general",name:"Bot",desc:"Direct, generalist, default",extra:""},
@@ -326,7 +368,7 @@ var LS_KEY="bot-unlimited-clone-v1";
 var SEED_MEMORY=[
  "Timezone America/Los_Angeles; wants direct, no-fluff answers and finished work, not demos.",
  "TesDrive (tesdrive.org): Tesla service platform, prepaid Visa card plans, goal 1,000 views/day at $0 ad spend.",
- "Boombox Time Machine: 98 models, original designs + modelled sound, iOS .ipa sideloaded; accuracy matters — childhood memories.",
+ "Boombox Time Machine: 125 models, original designs + modelled sound, iOS .ipa sideloaded; accuracy matters — childhood memories.",
  "RIPVAULT pack ripper: real obtainable cards, real pictures, cash-out or ship; payments not yet real.",
  "Music: 3,592-track playlist (Roc Marciano, Conway, Stove God, 38 Spesh…) moving to Apple Music.",
  "Wants unlimited, offline, no-credits AI — that's why this clone exists."
@@ -454,23 +496,126 @@ function updateNet(){
 }
 window.addEventListener("online",updateNet);window.addEventListener("offline",updateNet);updateNet();
 
-var webgpuOK=false;
+var webgpuOK=false,brainTouched=false,noWebGPU=!("gpu" in navigator);
+function selectedOpt(){var sel=$("model-select");return sel.options[sel.selectedIndex];}
+function syncModelMeta(){
+  var o=selectedOpt();if(!o)return;
+  $("model-size").textContent=o.getAttribute("data-size")||"";
+  $("model-ram").textContent=o.getAttribute("data-ram")||"";
+  $("brain-tag").textContent=o.getAttribute("data-kind")==="wasm"?"CPU/WASM · no WebGPU needed":"WebGPU · big brain";
+  updateDownloadLabels();
+}
+var BRAIN_CHOICES=[
+ {value:"wasm-qwen-abl",cls:"primary",badge:"UNCENSORED · RECOMMENDED",title:"Qwen2.5 0.5B abliterated",size:"~511 MB + ~22 MB runtime · CPU",desc:"The uncensored brain you asked for — direct answers, no lectures, no moralizing. Heaviest of the three, so replies are slower and it may crash on older iPhones."},
+ {value:"wasm-smol360",cls:"",badge:"LIGHTER",title:"SmolLM2 360M",size:"~368 MB + ~22 MB runtime · CPU",desc:"Lighter and faster on your phone, with the same direct no-lecture prompt — but the model itself is not abliterated, so it can still refuse or water things down."},
+ {value:"wasm-smol135",cls:"fallback",badge:"PHONE-SAFE FALLBACK",title:"SmolLM2 135M",size:"~140 MB + ~22 MB runtime · CPU",desc:"Smallest and fastest. Pick this if storage is tight, or if a bigger brain crashes or fails to load. Basic answers."}
+];
+function brainChoiceHTML(){
+  var current=$("model-select").value;
+  var h='<section class="brain-choice" aria-label="Choose your brain before downloading">'+
+    '<h3>Pick your brain before downloading</h3>'+
+    '<p class="bc-sub">No WebGPU on this device, so these run on your CPU. Nothing downloads until you tap the download button — and your pick is remembered on this device.</p>'+
+    '<div class="brain-options">';
+  BRAIN_CHOICES.forEach(function(c){
+    var sel=c.value===current;
+    h+='<button type="button" class="brain-card '+c.cls+(sel?" selected":"")+'" data-brain-choice="'+c.value+'" aria-pressed="'+(sel?"true":"false")+'">'+
+      '<span class="badge">'+esc(c.badge)+'</span><b>'+esc(c.title)+'</b>'+
+      '<span class="bc-size">'+esc(c.size)+'</span><span class="bc-desc">'+esc(c.desc)+'</span>'+
+      '<span class="bc-state">'+(sel?"\u2713 Selected — remembered":"Tap to select")+'</span></button>';
+  });
+  return h+'</div></section>';
+}
+function downloadLabel(){
+  var v=$("model-select").value;
+  if(v==="wasm-qwen-abl")return "Download & load UNCENSORED brain (~511 MB)";
+  if(v==="wasm-smol360")return "Download & load lighter brain (~368 MB)";
+  if(v==="wasm-smol135")return "Download & load phone-safe brain (~140 MB)";
+  return "Download & load brain";
+}
+function updateDownloadLabels(){
+  var label=downloadLabel();
+  var btn=$("btn-load");if(btn)btn.textContent=label;
+  var welcomeBtn=document.querySelector("[data-action='load-brain']");
+  if(welcomeBtn)welcomeBtn.textContent=label;
+}
+function refreshBrainChoiceUI(){
+  var side=$("brain-choice-sidebar");
+  if(side){
+    if(noWebGPU&&!side.querySelector("[data-brain-choice]"))side.innerHTML=brainChoiceHTML();
+    if(!noWebGPU)side.innerHTML="";
+  }
+  if(noWebGPU&&typeof inner!=="undefined"&&inner&&!inner.querySelector("[data-brain-choice]")&&activeChat()&&!activeChat().history.length){
+    renderMessages();
+  }
+  var current=$("model-select").value;
+  var cards=document.querySelectorAll("[data-brain-choice]");
+  for(var i=0;i<cards.length;i++){
+    var sel=cards[i].getAttribute("data-brain-choice")===current;
+    cards[i].classList.toggle("selected",sel);
+    cards[i].setAttribute("aria-pressed",sel?"true":"false");
+    var st=cards[i].querySelector(".bc-state");
+    if(st)st.textContent=sel?"\u2713 Selected — remembered":"Tap to select";
+  }
+  updateDownloadLabels();
+}
+function chooseBrain(value){
+  $("model-select").value=value;
+  brainTouched=true;state.brain=value;save();
+  syncModelMeta();refreshBrainChoiceUI();
+}
+document.addEventListener("click",function(e){
+  var card=e.target.closest?e.target.closest("[data-brain-choice]"):null;
+  if(card)chooseBrain(card.getAttribute("data-brain-choice"));
+});
+function autoDefaultBrain(){
+  if(brainTouched){refreshBrainChoiceUI();return;}
+  var sel=$("model-select");
+  if(webgpuOK){
+    if(!state.brain)sel.value="Llama-3.2-3B-Instruct-q4f16_1-MLC";
+    $("brain-auto").innerHTML="<b>WebGPU detected</b> — big brains are available. On a phone, the CPU brains are still the safer pick.";
+  }else{
+    var rememberedCPU=state.brain&&state.brain.indexOf("wasm-")===0;
+    sel.value=rememberedCPU?state.brain:"wasm-qwen-abl";
+    $("brain-auto").innerHTML=rememberedCPU?
+      "<b>No WebGPU on this device — CPU brain.</b> Your remembered pick is selected above; change it before downloading if you want. It downloads once, caches on your phone, then runs unlimited/offline.":
+      "<b>No WebGPU on this device — CPU brain.</b> The <b>UNCENSORED Qwen2.5 0.5B</b> is selected for you above. Prefer lighter/faster? Pick SmolLM2 360M (~368 MB), or the 135M phone-safe fallback — before you download. Your pick is remembered.";
+    modelNotice("amber",rememberedCPU?
+      "<b>No WebGPU here — CPU brain it is.</b> Your remembered choice is selected above. Nothing downloads until you tap the download button.":
+      "<b>No WebGPU here — CPU brain it is.</b> <b>UNCENSORED Qwen2.5 0.5B (~511 MB)</b> is pre-selected above, as requested. Pick the lighter 360M (~368 MB) or 135M fallback instead if you want — nothing downloads until you tap the download button.");
+  }
+  syncModelMeta();refreshBrainChoiceUI();
+}
 if(!("gpu" in navigator)){
-  setDot("dot-gpu","bad");$("gpu-label").textContent="WebGPU: unavailable";
-  modelNotice("amber","<b>No WebGPU in this browser.</b> The brain needs it — Chrome/Edge, or Safari 18+ on iPhone/Mac. Built-in responder + tools work regardless.");
+  setDot("dot-gpu","warn");$("gpu-label").textContent="WebGPU: none — CPU brain";
+  autoDefaultBrain();
 }else{
   navigator.gpu.requestAdapter().then(function(a){
-    webgpuOK=!!a;setDot("dot-gpu",a?"ok":"bad");
-    $("gpu-label").textContent=a?"WebGPU: ready":"WebGPU: no adapter";
-  }).catch(function(){setDot("dot-gpu","bad");$("gpu-label").textContent="WebGPU: check failed";});
+    webgpuOK=!!a;noWebGPU=!a;setDot("dot-gpu",a?"ok":"warn");
+    $("gpu-label").textContent=a?"WebGPU: ready":"WebGPU: no adapter — CPU brain";
+    autoDefaultBrain();
+  }).catch(function(){noWebGPU=true;setDot("dot-gpu","warn");$("gpu-label").textContent="WebGPU: check failed — CPU brain";autoDefaultBrain();});
 }
 
 /* ================= model (WebLLM) ================= */
 var engine=null,engineModelId=null,loading=false,generating=false;
-function modelNotice(kind,html){
+var wasmGen=null,wasmLib=null,wasmLabel="",wasmStop=null,stopRequested=false;
+function modelNotice(kind,html,retry){
   var box=$("model-notice");box.innerHTML="";
   if(!html)return;
-  var d=document.createElement("div");d.className="notice "+kind;d.innerHTML=html;box.appendChild(d);
+  var d=document.createElement("div");d.className="notice "+kind;d.innerHTML=html;
+  if(retry){
+    var b=document.createElement("button");b.type="button";b.className="btn small primary";b.textContent="Retry download";
+    b.style.marginTop="8px";b.style.display="block";
+    b.addEventListener("click",function(){$("btn-load").click();});
+    d.appendChild(b);
+    var b2=document.createElement("button");b2.type="button";b2.className="btn small";b2.textContent="Use lightest brain (135M, ~140 MB)";
+    b2.style.marginTop="6px";b2.style.display="block";
+    b2.addEventListener("click",function(){
+      $("model-select").value="wasm-smol135";brainTouched=true;state.brain="wasm-smol135";save();syncModelMeta();refreshBrainChoiceUI();$("btn-load").click();
+    });
+    d.appendChild(b2);
+  }
+  box.appendChild(d);
 }
 function setModelStatus(cls,text){setDot("dot-model",cls);$("model-label").textContent="Brain: "+text;}
 function shortName(id){
@@ -479,9 +624,7 @@ function shortName(id){
   return id;
 }
 $("model-select").addEventListener("change",function(){
-  var o=this.options[this.selectedIndex];
-  $("model-size").textContent=o.getAttribute("data-size")||"";
-  $("model-ram").textContent=o.getAttribute("data-ram")||"";
+  brainTouched=true;state.brain=this.value;save();syncModelMeta();refreshBrainChoiceUI();
 });
 var SOURCES=["https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm","https://esm.run/@mlc-ai/web-llm@0.2.79"];
 function loadLib(i){
@@ -489,11 +632,71 @@ function loadLib(i){
     if(i+1<SOURCES.length)return loadLib(i+1);throw e;
   });
 }
-$("btn-load").addEventListener("click",function(){
-  if(loading)return;
-  var modelId=$("model-select").value;
-  if(!("gpu" in navigator)){modelNotice("red","<b>Can't load:</b> no WebGPU here. Try Chrome/Edge or Safari 18+.");return;}
-  if(!navigator.onLine)modelNotice("amber","<b>Offline.</b> If this brain was downloaded before it loads from cache — trying now.");
+function fmtMB(bytes){return (bytes/1048576).toFixed(bytes>104857600?0:1)+" MB";}
+function loadWasmBrain(opt){
+  var repo=opt.getAttribute("data-repo"),dtype=opt.getAttribute("data-dtype")||"q8";
+  var label=opt.getAttribute("data-label")||repo;
+  loading=true;$("btn-load").disabled=true;$("btn-unload").disabled=true;
+  $("progress").style.display="block";$("progress-fill").style.width="0%";
+  $("progress-text").textContent="Loading CPU runtime (Transformers.js / ONNX WASM)…";
+  setModelStatus("busy","downloading CPU brain…");
+  modelNotice("","");
+  var files={};
+  function onProgress(ev){
+    if(!ev)return;
+    if(ev.file&&(ev.status==="progress"||ev.status==="download"||ev.status==="initiate")){
+      files[ev.file]={loaded:ev.loaded||0,total:ev.total||0};
+    }
+    if(ev.status==="done"&&ev.file&&files[ev.file])files[ev.file].loaded=files[ev.file].total;
+    var loaded=0,total=0;
+    for(var k in files){loaded+=files[k].loaded;total+=files[k].total;}
+    if(total>0){
+      var pct=Math.min(100,Math.round(loaded/total*100));
+      $("progress-fill").style.width=pct+"%";
+      $("progress-text").textContent="Downloading "+label+": "+fmtMB(loaded)+" / "+fmtMB(total)+" ("+pct+"%) — keep this tab open, Wi-Fi recommended.";
+    }else if(ev.status){
+      $("progress-text").textContent="Preparing "+label+"… ("+ev.status+(ev.file?": "+ev.file:"")+")";
+    }
+  }
+  var TJS=["https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2/dist/transformers.min.js",
+           "https://esm.run/@huggingface/transformers@3.5.2"];
+  function loadTJS(i){
+    return import(TJS[i]).catch(function(e){if(i+1<TJS.length)return loadTJS(i+1);throw e;});
+  }
+  loadTJS(0).then(function(lib){
+    wasmLib=lib;
+    try{
+      lib.env.allowLocalModels=false;
+      lib.env.useBrowserCache=true;
+      if(lib.env.backends&&lib.env.backends.onnx&&lib.env.backends.onnx.wasm){
+        lib.env.backends.onnx.wasm.wasmPaths="https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.2/dist/";
+        lib.env.backends.onnx.wasm.numThreads=(window.crossOriginIsolated&&navigator.hardwareConcurrency)?Math.min(4,navigator.hardwareConcurrency):1;
+      }
+    }catch(e){}
+    $("progress-text").textContent="Downloading "+label+" from Hugging Face (once, then cached)…";
+    return lib.pipeline("text-generation",repo,{device:"wasm",dtype:dtype,progress_callback:onProgress});
+  }).then(function(gen){
+    wasmGen=gen;wasmLabel=label;loading=false;
+    if(engine&&engine.unload)engine.unload().catch(function(){});
+    engine=null;engineModelId=null;
+    $("btn-load").disabled=false;$("btn-unload").disabled=false;
+    $("progress-fill").style.width="100%";
+    $("progress-text").textContent="CPU brain ready — cached on this device, works offline.";
+    setModelStatus("ok",label+" · on-device CPU · ∞");
+    modelNotice("green","<b>Brain loaded: "+esc(label)+".</b> Unlimited replies, generated on your processor — no WebGPU, no credits, no API key. Small model, so expect small-model answers; uncensored direct style is on. Reload anytime: it loads from cache, even offline.");
+    sysNote("CPU brain loaded: "+label+". Unlimited, offline, direct style.");
+  }).catch(function(err){
+    loading=false;wasmGen=null;$("btn-load").disabled=false;$("btn-unload").disabled=true;
+    setModelStatus("bad","CPU brain failed");$("progress-text").textContent="Download/load failed.";
+    modelNotice("red","<b>CPU brain failed to load.</b> "+esc(err&&err.message?err.message:String(err))+
+      "<br>Check connection (first download is "+esc(opt.getAttribute("data-size")||"")+") and free space, keep the tab open, then retry. If it keeps failing or the tab reloads, use the lightest 135M brain — and the built-in responder + tools still work either way.",true);
+  });
+}
+function loadWebgpuBrain(modelId){
+  if(!("gpu" in navigator)||!webgpuOK){
+    modelNotice("red","<b>That brain needs WebGPU, which this device doesn't have.</b> Pick a CPU brain at the top of the list — that's what they're for.",false);
+    $("model-select").value="wasm-qwen-abl";syncModelMeta();refreshBrainChoiceUI();return;
+  }
   loading=true;$("btn-load").disabled=true;$("btn-unload").disabled=true;
   $("progress").style.display="block";$("progress-fill").style.width="0%";
   $("progress-text").textContent="Loading WebLLM library…";
@@ -507,21 +710,32 @@ $("btn-load").addEventListener("click",function(){
     }});
   }).then(function(eng){
     engine=eng;engineModelId=modelId;loading=false;
+    if(wasmGen&&wasmGen.dispose)wasmGen.dispose().catch(function(){});
+    wasmGen=null;wasmLabel="";
     $("btn-load").disabled=false;$("btn-unload").disabled=false;
     $("progress-fill").style.width="100%";
     $("progress-text").textContent="Ready — cached. Works offline from now on.";
-    setModelStatus("ok",shortName(modelId)+" · on-device · ∞");
+    setModelStatus("ok",shortName(modelId)+" · on-device GPU · ∞");
     modelNotice("green","<b>Brain loaded.</b> Unlimited replies, generated on your device. Disconnect and reload anytime — it loads from cache.");
     sysNote("Brain loaded: "+shortName(modelId)+". Full Bot replies now, unlimited.");
   }).catch(function(err){
     loading=false;$("btn-load").disabled=false;
     setModelStatus("bad","load failed");$("progress-text").textContent="Load failed.";
-    modelNotice("red","<b>Load failed.</b> "+esc(err&&err.message?err.message:String(err))+"<br>First download needs internet; big models need RAM — drop to Llama 3.2 1B (iPhone) or 3B and retry. Built-in responder still works.");
+    modelNotice("red","<b>Load failed.</b> "+esc(err&&err.message?err.message:String(err))+"<br>First download needs internet; big models need RAM — try a CPU brain (top of list) instead. Built-in responder still works.",true);
   });
+}
+$("btn-load").addEventListener("click",function(){
+  if(loading)return;
+  var opt=selectedOpt();
+  brainTouched=true;state.brain=opt.value;save();refreshBrainChoiceUI();
+  if(!navigator.onLine)modelNotice("amber","<b>Offline.</b> If this brain was downloaded before it loads from cache — trying now.");
+  if(opt.getAttribute("data-kind")==="wasm")loadWasmBrain(opt);
+  else loadWebgpuBrain(opt.value);
 });
 $("btn-unload").addEventListener("click",function(){
   if(engine&&engine.unload)engine.unload().catch(function(){});
-  engine=null;engineModelId=null;$("btn-unload").disabled=true;
+  if(wasmGen&&wasmGen.dispose)wasmGen.dispose().catch(function(){});
+  engine=null;engineModelId=null;wasmGen=null;wasmLabel="";$("btn-unload").disabled=true;
   $("progress").style.display="none";setModelStatus("","not loaded");modelNotice("","");
   sysNote("Brain unloaded — built-in responder answering.");
 });
@@ -562,8 +776,10 @@ var SUGGESTIONS=[
 function welcomeHTML(){
   var s='<div class="welcome"><h2>Bot, unlimited. Yours.</h2>'+
   '<p>Same direct style, your projects and preferences in memory, no credits and no message caps — because the brain runs on <b>your</b> device, not a server.</p>'+
+  (noWebGPU?brainChoiceHTML():"")+
+  '<p style="margin:14px 0 4px"><button type="button" class="btn primary" data-action="load-brain" style="padding:12px 18px;font-size:15px">'+esc(downloadLabel())+'</button> <span style="color:var(--soft);font-size:13px">'+(noWebGPU?"Your pick above is remembered. One download, cached on your device — then unlimited &amp; offline.":"One download, cached on your device — then unlimited &amp; offline. Change size in Menu \u2192 Brain.")+'</span></p>'+
   '<div class="steps">'+
-  '<div class="step"><span class="n">1</span><b>Download a brain once</b><span>Menu → Brain. 1B for iPhone, 8B on desktop for closest-to-Bot quality.</span></div>'+
+  '<div class="step"><span class="n">1</span><b>Download a brain once</b><span>No WebGPU? CPU brain: 0.5B UNCENSORED (~511 MB) recommended, 360M (~368 MB) lighter, 135M (~140 MB) phone-safe. Desktop WebGPU: up to 8B.</span></div>'+
   '<div class="step"><span class="n">2</span><b>Then it\'s offline forever</b><span>Weights cache in your browser. Airplane mode, reload, keep chatting.</span></div>'+
   '<div class="step"><span class="n">3</span><b>Unlimited, 0 credits</b><span>No caps, no accounts, no server seeing your chats. Ever.</span></div></div>'+
   '<div class="suggest">';
@@ -597,11 +813,16 @@ function addMessageEl(role,content,src){
 function renderMessages(){
   inner.innerHTML="";
   var c=activeChat();
-  if(!c.history.length){inner.innerHTML=welcomeHTML();}
-  else c.history.forEach(function(h){addMessageEl(h.role,h.content,h.src);});
+  if(!c.history.length){inner.innerHTML=welcomeHTML();messagesEl.scrollTop=0;return;}
+  c.history.forEach(function(h){addMessageEl(h.role,h.content,h.src);});
   scrollDown();
 }
 inner.addEventListener("click",function(e){
+  var a=e.target.closest?e.target.closest("[data-action='load-brain']"):null;
+  if(a){
+    $("sidebar").classList.add("open");$("scrim").classList.add("show");
+    $("btn-load").click();return;
+  }
   var b=e.target.closest?e.target.closest("[data-prompt]"):null;
   if(b)send(b.getAttribute("data-prompt"));
 });
@@ -681,9 +902,9 @@ function summarizeLocally(text){
 function builtinReply(prompt){
   var p=prompt.trim(),low=p.toLowerCase();
   if(/^(hi|hello|hey|yo)\b/.test(low))
-    return "Hey. Built-in mode right now — load a brain (menu → Brain) and I go full Bot: unlimited, offline, your context loaded. Meanwhile I handle math, plans, summaries, and memory. Try: \"remember that…\"";
+    return "Hey. Built-in mode right now — tap Download & load brain (CPU brain works without WebGPU) and I go full Bot: unlimited, offline, direct/uncensored style, your context loaded. Meanwhile I handle math, plans, summaries, and memory. Try: \"remember that…\"";
   if(/what (can|can't|cant) you do|what are you|who are you/.test(low))
-    return "I'm Bot's local clone. Straight version:\n\n• **With a brain loaded:** full chat, code, writing, plans, brainstorming — 6 modes, your projects/preferences in memory, unlimited, offline.\n• **Right now (no brain):** calculator, goal→plan, text/file analysis, scratchpad, memory.\n• **Never:** live browsing, your email/accounts, or Muse Spark's exact brain. That's server-side and can't be cloned 1:1 — anyone claiming otherwise is faking it.\n\nLoad Llama 3.1 8B on a desktop for the closest feel; 1B on iPhone.";
+    return "I'm Bot's local clone. Straight version:\n\n• **With a brain loaded:** full chat, code, writing, plans, brainstorming — 6 modes, your projects/preferences in memory, unlimited, offline.\n• **Right now (no brain):** calculator, goal→plan, text/file analysis, scratchpad, memory.\n• **Never:** live browsing, your email/accounts, or Muse Spark's exact brain. That's server-side and can't be cloned 1:1 — anyone claiming otherwise is faking it.\n\nOn this phone: CPU brain — 135M lightest, 360M balanced, Qwen2.5 0.5B uncensored heaviest. Llama 3.1 8B / Hermes 3 8B on a desktop WebGPU for the closest feel.";
   if(/tesdrive/.test(low)&&/(traffic|views|ads|grow|promote|marketing)/.test(low))
     return "TesDrive, $0, 1,000 views/day — the free lane:\n\n• **Shorts/TikTok daily:** fault-code fixes, Supercharger map tips, VIN decoder demos. Hook in 2 seconds, link in bio.\n• **Reddit organic:** genuinely useful posts in r/teslamotors, r/TeslaModel3/Y — answer questions, tool link where it helps. No paid ads (prepaid-card ads are restricted there anyway).\n• **Free tools as bait:** fault-code decoder, Supercharger map, VIN decoder — each one a searchable page + a video topic.\n• **Repurpose:** 1 video → TikTok + Shorts + Reddit post. 30 days of that beats any single launch.\n\nLoad a brain and I'll write the actual scripts and posts with you.";
   var pct=p.match(/([\d.]+)\s*%\s*of\s*([\d.]+)/i);
@@ -710,7 +931,7 @@ function builtinReply(prompt){
   }
   if(p.length>400||/summar/i.test(low))
     return summarizeLocally(p.replace(/^summarize( this)?:?\s*/i,""));
-  return "Built-in responder here — math, plans, summaries, passwords, memory. That question needs the real brain.\n\nMenu → **Brain** → load one (1B iPhone / 3B laptop / 8B desktop). One download, then unlimited + offline. Your context is already loaded in, so it'll answer like Bot, not a stranger.";
+  return "Built-in responder here — math, plans, summaries, passwords, memory. That question needs the real brain.\n\nTap **Download & load brain** — CPU brain (135M/360M, or 0.5B uncensored) works on older iPhones with no WebGPU. One download, then unlimited + offline. Your context is already loaded in, so it'll answer like Bot, not a stranger.";
 }
 
 /* ================= sending ================= */
@@ -722,8 +943,9 @@ function setGenerating(on){
   inputEl.disabled=on;
 }
 $("btn-stop").addEventListener("click",function(){
+  stopRequested=true;
   if(engine&&engine.interruptGenerate)engine.interruptGenerate().catch(function(){});
-  setGenerating(false);inputEl.disabled=false;
+  if(wasmStop&&wasmStop.interrupt)try{wasmStop.interrupt();}catch(e){}
 });
 function systemPrompt(){
   var mem=state.memory.length?("\n\nSaved memory:\n"+state.memory.map(function(m){return "- "+m;}).join("\n")):"";
@@ -755,9 +977,10 @@ function send(text){
     return;
   }
   if(engine)modelReply(chat);
+  else if(wasmGen)wasmReply(chat);
   else{
     var reply=builtinReply(prompt);
-    var body=addMessageEl("assistant","","built-in — load a brain for full Bot");
+    var body=addMessageEl("assistant","","built-in — download a CPU brain for full Bot");
     body.innerHTML='<span class="typing"><span></span><span></span><span></span></span>';
     setTimeout(function(){
       body.innerHTML=renderText(reply);
@@ -767,8 +990,61 @@ function send(text){
     },320);
   }
 }
+function compactPrompt(){
+  var mem=state.memory.slice(-6).map(function(m){return "- "+String(m).slice(0,140);}).join("\n");
+  return BOT_COMPACT+(currentMode.id!=="general"?currentMode.extra:"")+
+    (mem?"\nMemory:\n"+mem:"")+
+    "\nDate (America/Los_Angeles): "+new Date().toLocaleString("en-US",{timeZone:"America/Los_Angeles"});
+}
+function wasmReply(chat){
+  setGenerating(true);stopRequested=false;
+  var src="on-device CPU · "+wasmLabel+" · "+currentMode.name;
+  var body=addMessageEl("assistant","",src);
+  body.innerHTML='<span class="typing"><span></span><span></span><span></span></span><div class="ptext">CPU brain thinking — first tokens can take a bit on a phone…</div>';
+  var messages=[{role:"system",content:compactPrompt()}];
+  chat.history.slice(-6).forEach(function(h){
+    messages.push({role:h.role,content:String(h.content).slice(0,1500)});
+  });
+  var full="",started=Date.now(),temp=parseFloat($("temp").value);
+  var streamer=null;
+  try{
+    streamer=new wasmLib.TextStreamer(wasmGen.tokenizer,{
+      skip_prompt:true,skip_special_tokens:true,
+      callback_function:function(t){full+=t;body.textContent=full;scrollDown();}
+    });
+  }catch(e){streamer=null;}
+  try{wasmStop=new wasmLib.InterruptableStoppingCriteria();}catch(e){wasmStop=null;}
+  var opts={
+    max_new_tokens:Math.min(parseInt($("maxtok").value,10)||512,512),
+    do_sample:temp>0.05,temperature:temp>0.05?temp:undefined,top_p:0.9,
+    repetition_penalty:1.08,return_full_text:false
+  };
+  if(streamer)opts.streamer=streamer;
+  if(wasmStop)opts.stopping_criteria=wasmStop;
+  wasmGen(messages,opts).then(function(out){
+    var text=full;
+    try{
+      var gt=out&&out[0]&&out[0].generated_text;
+      if(typeof gt==="string"&&gt.length>text.length)text=gt;
+      else if(gt&&gt.length&&gt[gt.length-1]&&gt[gt.length-1].content)text=gt[gt.length-1].content;
+    }catch(e){}
+    text=String(text||"").replace(/<\|im_end\|>/g,"").trim();
+    if(stopRequested&&text)text+="\n\n[stopped]";
+    if(!text)text="(CPU brain returned nothing — try again, or ask shorter.)";
+    var secs=((Date.now()-started)/1000).toFixed(1);
+    body.innerHTML=renderText(text);
+    chat.history.push({role:"assistant",content:text,src:src+" · "+secs+"s"});
+    save();setGenerating(false);inputEl.disabled=false;inputEl.focus();scrollDown();
+    if(state.speak)speak(text);
+  }).catch(function(err){
+    var msg=err&&err.message?err.message:String(err);
+    body.innerHTML=renderText((full?full+"\n\n":"")+"CPU brain error: "+msg+"\n\nTry again with a shorter message, or unload and load the lighter 135M brain. Built-in tools still work.");
+    chat.history.push({role:"assistant",content:full||("CPU brain error: "+msg),src:src+" · error"});
+    save();setGenerating(false);inputEl.disabled=false;
+  });
+}
 function modelReply(chat){
-  setGenerating(true);
+  setGenerating(true);stopRequested=false;
   var src="on-device · "+shortName(engineModelId)+" · "+currentMode.name;
   var body=addMessageEl("assistant","",src);
   body.innerHTML='<span class="typing"><span></span><span></span><span></span></span>';
@@ -795,7 +1071,7 @@ function modelReply(chat){
         if(ch.choices&&ch.choices[0]&&ch.choices[0].delta&&ch.choices[0].delta.content){
           full+=ch.choices[0].delta.content;body.textContent=full;scrollDown();
         }
-        if(generating)pump();
+        if(generating&&!stopRequested)pump();
         else{
           body.innerHTML=renderText(full+"\n\n[stopped]");
           chat.history.push({role:"assistant",content:full,src:src});save();
@@ -918,9 +1194,11 @@ $("scrim").addEventListener("click",closeSidebar);
 
 /* init */
 renderChatList();renderMemory();renderMessages();renderSpeakBtn();updateScratchCount();
-var sel=$("model-select"),opt=sel.options[sel.selectedIndex];
-$("model-size").textContent=opt.getAttribute("data-size")||"";
-$("model-ram").textContent=opt.getAttribute("data-ram")||"";
+if(state.brain&&!(noWebGPU&&state.brain.indexOf("wasm-")!==0)){
+  var sel0=$("model-select");
+  for(var i=0;i<sel0.options.length;i++)if(sel0.options[i].value===state.brain){sel0.value=state.brain;brainTouched=true;break;}
+}
+syncModelMeta();refreshBrainChoiceUI();
 })();
 </script>
 </body>
