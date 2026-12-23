@@ -1,0 +1,927 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>Bot — Unlimited Local Clone</title>
+<meta name="description" content="An unlimited, no-credits local clone of Bot that runs an AI model entirely in your browser. Download a model once, then chat offline forever.">
+<style>
+:root{
+  --bg:#f4f4f2; --surface:#fff; --surface2:#ececea; --ink:#191919; --soft:#555550; --faint:#8a8a84;
+  --line:#dededa; --accent:#d9481c; --accent-ink:#fff; --accent-soft:#fdeee8;
+  --green:#227a45; --green-soft:#e2f2e7; --amber:#8a5f00; --amber-soft:#f8eed3; --red:#b3261e; --red-soft:#f9e3e1;
+  --code:#1d1f1c; --code-ink:#f0f0e8; --shadow:0 1px 3px rgba(0,0,0,.08),0 10px 30px rgba(0,0,0,.07);
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#111211;--surface:#1b1c1b;--surface2:#262726;--ink:#f2f2ee;--soft:#bcbcb4;--faint:#8f8f88;
+  --line:#343534;--accent:#ff6a33;--accent-ink:#1a0d05;--accent-soft:#3a2115;--green:#5cc184;--green-soft:#1d2f23;
+  --amber:#e5b95c;--amber-soft:#332a14;--red:#ff8a80;--red-soft:#3a1d1a;--code:#0b0c0b;--shadow:0 1px 3px rgba(0,0,0,.5),0 10px 30px rgba(0,0,0,.4)}
+}
+*{box-sizing:border-box} html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif}
+button{font:inherit;cursor:pointer;color:inherit} button:disabled{opacity:.45;cursor:not-allowed}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:7px 12px;font-weight:650;font-size:13px}
+.btn:hover{border-color:var(--faint)} .btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.small{padding:5px 9px;font-size:12.5px} .btn.danger{color:var(--red)}
+select,input[type=text],textarea{width:100%;border:1px solid var(--line);border-radius:9px;padding:9px 10px;background:var(--surface);color:var(--ink);font:inherit;font-size:14px}
+select:focus,input:focus,textarea:focus{outline:2px solid var(--accent);border-color:transparent}
+label.fl{display:block;font-size:12px;font-weight:750;color:var(--soft);margin:12px 0 5px} label.fl:first-child{margin-top:0}
+
+/* ===== layout ===== */
+.app{display:grid;grid-template-columns:330px minmax(0,1fr);height:100dvh}
+.sidebar{background:var(--surface);border-right:1px solid var(--line);overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:14px}
+.main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.topbar{display:flex;flex-wrap:wrap;gap:7px;align-items:center;padding:9px 14px;background:var(--surface);border-bottom:1px solid var(--line)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:600;padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--soft);white-space:nowrap}
+.chip.infinity{background:var(--green-soft);color:var(--green);border-color:transparent;font-weight:800}
+.dot{width:8px;height:8px;border-radius:50%;background:var(--faint);flex:none}
+.dot.ok{background:var(--green)} .dot.warn{background:var(--amber)} .dot.bad{background:var(--red)} .dot.busy{background:var(--accent)}
+.spacer{flex:1} #btn-menu{display:none}
+.brand{display:flex;gap:10px;align-items:center}
+.brand .mark{width:38px;height:38px;border-radius:11px;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;font-weight:900;font-size:17px;flex:none}
+.brand h1{font-size:17px;margin:0;line-height:1.2} .brand p{margin:1px 0 0;font-size:12px;color:var(--soft)}
+.honest{background:var(--amber-soft);border-radius:10px;padding:10px 12px;font-size:12.5px;line-height:1.45}
+.honest b{display:block;margin-bottom:2px}
+details.panel{border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+details.panel>summary{padding:11px 13px;font-weight:750;font-size:13.5px;cursor:pointer;list-style:none;display:flex;justify-content:space-between;gap:8px}
+details.panel>summary::-webkit-details-marker{display:none}
+details.panel>summary .tag{font-weight:500;font-size:11px;color:var(--faint)}
+.panel-body{padding:0 13px 13px} .panel-body p{margin:0 0 9px;color:var(--soft);font-size:13px}
+.chat-item{display:flex;gap:6px;align-items:center;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:9px;padding:8px 9px;font-size:13.5px}
+.chat-item:hover{background:var(--surface2)} .chat-item.active{background:var(--accent-soft);border-color:var(--line)}
+.chat-item .t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+.chat-item .del{border:none;background:none;color:var(--faint);padding:2px 5px;border-radius:6px} .chat-item .del:hover{color:var(--red)}
+.row{display:flex;gap:8px} .row>*{flex:1} .row .btn{flex:none} .row .btn.grow{flex:1}
+.progress{display:none;margin-top:11px}.track{height:8px;border-radius:99px;background:var(--surface2);border:1px solid var(--line);overflow:hidden}
+.fill{height:100%;width:0;background:var(--accent);transition:width .25s}
+.ptext{font-size:11.5px;color:var(--soft);margin-top:6px;word-break:break-word}
+.notice{border-radius:9px;padding:10px 12px;font-size:13px;margin-top:11px;line-height:1.45}
+.notice.amber{background:var(--amber-soft)} .notice.green{background:var(--green-soft)} .notice.red{background:var(--red-soft)}
+.mode-grid{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+.mode-btn{text-align:left;border:1px solid var(--line);background:var(--surface2);border-radius:9px;padding:8px 10px}
+.mode-btn b{display:block;font-size:13px}.mode-btn span{display:block;font-size:11.5px;color:var(--soft);line-height:1.35}
+.mode-btn.active{border-color:var(--accent);background:var(--accent-soft)} .mode-btn.active b{color:var(--accent)}
+input[type=range]{width:100%;accent-color:var(--accent)}
+.range-line{display:flex;justify-content:space-between;font-size:11.5px;color:var(--soft)}
+.mem-item{display:flex;gap:7px;align-items:flex-start;font-size:12.5px;padding:7px 0;border-bottom:1px solid var(--line)}
+.mem-item:last-child{border-bottom:none}.mem-item span{flex:1}
+.mem-item button{border:none;background:none;color:var(--faint);padding:0 3px}.mem-item button:hover{color:var(--red)}
+.tool-out{font-family:ui-monospace,Menlo,monospace;font-size:12.5px;background:var(--surface2);border:1px solid var(--line);border-radius:9px;padding:9px 10px;margin-top:8px;white-space:pre-wrap;word-break:break-word;display:none;max-height:240px;overflow-y:auto}
+.tool{padding:11px 0;border-top:1px solid var(--line)} .tool:first-child{border-top:none;padding-top:2px}
+.tool h3{margin:0 0 3px;font-size:13px}.tool p{font-size:12.5px;margin:0 0 8px}
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px}
+.stat{background:var(--surface2);border:1px solid var(--line);border-radius:8px;padding:7px 3px;text-align:center}
+.stat b{display:block;font-size:15px}.stat span{font-size:10.5px;color:var(--faint);font-weight:650}
+.file-label{display:inline-block;border:1px dashed var(--faint);border-radius:8px;padding:7px 11px;font-size:12.5px;font-weight:650;cursor:pointer;color:var(--soft)}
+.file-label:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ===== chat ===== */
+.messages{flex:1;overflow-y:auto;padding:22px 18px 10px;min-height:0}
+.messages-inner{max-width:780px;margin:0 auto;display:flex;flex-direction:column;gap:18px}
+.welcome{text-align:left;padding:4vh 2px 0}
+.welcome h2{font-size:30px;line-height:1.15;margin:0 0 10px;letter-spacing:-.02em}
+.welcome p{color:var(--soft);margin:0 0 8px;max-width:640px}
+.welcome .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin:16px 0}
+.step{border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px}
+.step b{display:block;font-size:13px;margin-bottom:3px}.step span{font-size:12.5px;color:var(--soft);line-height:1.4;display:block}
+.step .n{display:inline-grid;place-items:center;width:21px;height:21px;border-radius:50%;background:var(--accent);color:var(--accent-ink);font-size:12px;font-weight:800;margin-bottom:7px}
+.suggest{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:6px}
+.suggest button{text-align:left;border:1px solid var(--line);background:var(--surface);border-radius:12px;padding:12px 13px;font-size:13.5px;line-height:1.4}
+.suggest button:hover{border-color:var(--accent)} .suggest b{display:block;font-size:13px;margin-bottom:2px}
+.suggest span{color:var(--soft);font-size:12.5px}
+.msg{display:flex;gap:11px}
+.avatar{flex:none;width:29px;height:29px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;margin-top:1px}
+.msg.user .avatar{background:var(--surface2);border:1px solid var(--line);color:var(--soft)}
+.msg.assistant .avatar{background:var(--accent);color:var(--accent-ink)}
+.bubble{min-width:0;flex:1}
+.who{font-size:12px;font-weight:750;color:var(--soft);margin-bottom:2px;display:flex;gap:8px;flex-wrap:wrap;align-items:baseline}
+.who .src{font-weight:500;font-size:11px;color:var(--faint)}
+.text{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}
+.text ul{margin:4px 0 8px;padding-left:20px}
+.text pre{background:var(--code);color:var(--code-ink);border-radius:9px;padding:11px 13px;overflow-x:auto;font-size:12.5px;line-height:1.45;margin:7px 0 10px;white-space:pre}
+.text code{font-family:ui-monospace,Menlo,monospace;font-size:.92em;background:var(--surface2);border:1px solid var(--line);border-radius:4px;padding:0 4px}
+.text pre code{background:none;border:none;padding:0}
+.actions{display:flex;gap:5px;margin-top:5px}
+.actions button{border:none;background:none;color:var(--faint);font-size:11.5px;font-weight:650;padding:3px 6px;border-radius:6px}
+.actions button:hover{color:var(--accent);background:var(--surface2)}
+.sysnote{text-align:center;font-size:12px;color:var(--faint)}
+.typing{display:inline-flex;gap:4px;padding:5px 0}
+.typing span{width:6px;height:6px;border-radius:50%;background:var(--faint);animation:blink 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.25}40%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.typing span{animation:none;opacity:.6}}
+.composer-wrap{padding:8px 18px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+.composer-inner{max-width:780px;margin:0 auto}
+.attach-note{display:none;font-size:12px;color:var(--soft);padding:0 4px 7px}
+.attach-note img{max-height:52px;border-radius:8px;vertical-align:middle;margin-right:8px}
+.composer{display:flex;gap:8px;align-items:flex-end;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:8px;box-shadow:var(--shadow)}
+.composer textarea{flex:1;border:none;resize:none;min-height:42px;max-height:150px;padding:9px 6px;background:none;font-size:15.5px}
+.composer textarea:focus{outline:none}
+.icon-btn{flex:none;width:40px;height:40px;border-radius:11px;border:1px solid var(--line);background:var(--surface2);font-size:16px;display:grid;place-items:center}
+.icon-btn.recording{background:var(--red-soft);color:var(--red);border-color:var(--red)}
+.send-btn{flex:none;background:var(--accent);color:var(--accent-ink);border:none;border-radius:11px;padding:0 18px;height:40px;font-weight:800}
+.stop-btn{flex:none;display:none;background:var(--surface);color:var(--red);border:1px solid var(--red);border-radius:11px;padding:0 14px;height:40px;font-weight:800}
+.composer-note{font-size:11.5px;color:var(--faint);text-align:center;padding-top:8px;line-height:1.45}
+.scrim{display:none}
+@media (max-width:880px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .sidebar{display:none;position:fixed;inset:0 auto 0 0;width:min(86vw,340px);z-index:40;box-shadow:var(--shadow)}
+  .sidebar.open{display:flex}
+  .scrim{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:39}
+  .scrim.show{display:block}
+  #btn-menu{display:inline-block}
+  .welcome h2{font-size:24px}.welcome .steps{grid-template-columns:1fr}.suggest{grid-template-columns:1fr}
+  .messages{padding:16px 13px 8px}.composer-wrap{padding-left:10px;padding-right:10px}
+  .topbar .hide-m{display:none}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="scrim" id="scrim"></div>
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar" id="sidebar" aria-label="Chats, model, memory and tools">
+    <div class="brand">
+      <div class="mark" aria-hidden="true">B</div>
+      <div><h1>Bot — Unlimited</h1><p>Your local clone · no credits, ever</p></div>
+    </div>
+
+    <div class="honest">
+      <b>Straight up: this is a local clone, not an exact copy of Muse Spark.</b>
+      Nobody can clone the real Muse 1:1 — that model runs on Meta's servers. This is the closest thing that can actually be yours: Bot's persona, your context and preferences, and an open AI model running 100% on your device. Unlimited messages, zero credits, works offline after the one-time model download. It has <b style="display:inline">no live browsing and no access to your accounts</b> — it only knows what you tell it here.
+    </div>
+
+    <div>
+      <div class="row" style="margin-bottom:7px">
+        <button class="btn primary grow" id="btn-new" type="button">+ New chat</button>
+        <button class="btn" id="btn-export" type="button">Export</button>
+      </div>
+      <div id="chat-list" role="list" aria-label="Saved chats"></div>
+      <p style="font-size:11.5px;color:var(--faint);margin:7px 2px 0">Chats &amp; memory save on this device automatically. Export regularly — clearing browser data wipes them.</p>
+    </div>
+
+    <details class="panel" open>
+      <summary>Brain · local model <span class="tag">WebLLM · your GPU</span></summary>
+      <div class="panel-body">
+        <label class="fl" for="model-select">Model — bigger = smarter, heavier</label>
+        <select id="model-select">
+          <option value="Llama-3.2-1B-Instruct-q4f16_1-MLC" data-size="~0.7 GB" data-ram="iPhone / any device · 4 GB RAM">Llama 3.2 · 1B — iPhone fallback, fastest</option>
+          <option value="Qwen2.5-1.5B-Instruct-q4f16_1-MLC" data-size="~1.0 GB" data-ram="Phone or laptop · 6 GB RAM">Qwen 2.5 · 1.5B — strong for its size</option>
+          <option value="Llama-3.2-3B-Instruct-q4f16_1-MLC" data-size="~1.8 GB" data-ram="Laptop / newer phone · 8 GB RAM" selected>Llama 3.2 · 3B — best balance</option>
+          <option value="Qwen2.5-3B-Instruct-q4f16_1-MLC" data-size="~1.9 GB" data-ram="Laptop · 8 GB RAM">Qwen 2.5 · 3B — coding-friendly</option>
+          <option value="Phi-3.5-mini-instruct-q4f16_1-MLC" data-size="~2.2 GB" data-ram="Laptop · 8 GB RAM">Phi 3.5 Mini · 3.8B — reasoning &amp; code</option>
+          <option value="Mistral-7B-Instruct-v0.3-q4f16_1-MLC" data-size="~4.1 GB" data-ram="Desktop · 16 GB RAM">Mistral · 7B — desktop class</option>
+          <option value="Qwen2.5-7B-Instruct-q4f16_1-MLC" data-size="~4.3 GB" data-ram="Desktop · 16 GB RAM">Qwen 2.5 · 7B — desktop class</option>
+          <option value="Llama-3.1-8B-Instruct-q4f16_1-MLC" data-size="~4.6 GB" data-ram="Desktop · 16 GB RAM, good GPU">Llama 3.1 · 8B — closest to Bot</option>
+          <option value="Hermes-3-Llama-3.1-8B-q4f16_1-MLC" data-size="~4.6 GB" data-ram="Desktop · 16 GB RAM, good GPU">Hermes 3 · 8B — instruction-tuned, direct</option>
+        </select>
+        <p style="margin-top:8px">Download: <span class="mono" id="model-size">~1.8 GB</span> once, then cached.<br>Needs: <span id="model-ram">Laptop / newer phone · 8 GB RAM</span>.</p>
+        <div class="row">
+          <button class="btn primary grow" id="btn-load" type="button">Download &amp; load brain</button>
+          <button class="btn" id="btn-unload" type="button" disabled>Unload</button>
+        </div>
+        <div class="progress" id="progress"><div class="track"><div class="fill" id="progress-fill"></div></div><div class="ptext mono" id="progress-text">Starting…</div></div>
+        <div id="model-notice"></div>
+        <label class="fl" for="temp">Creativity · <span id="temp-val">0.7</span></label>
+        <input type="range" id="temp" min="0" max="1.5" step="0.1" value="0.7">
+        <div class="range-line"><span>precise</span><span>wild</span></div>
+        <label class="fl" for="maxtok">Max reply length</label>
+        <select id="maxtok"><option value="512">Short · 512 tokens</option><option value="1024" selected>Normal · 1024 tokens</option><option value="2048">Long · 2048 tokens</option><option value="4096">Max · 4096 tokens</option></select>
+        <p style="margin-top:9px"><b>iPhone:</b> use the 1B model. Safari's WebGPU memory is tight — if it crashes, the built-in responder + tools still work, and the 8B on a desktop is where this feels closest to the real Bot.</p>
+      </div>
+    </details>
+
+    <details class="panel" open>
+      <summary>Mode <span class="tag">how Bot thinks</span></summary>
+      <div class="panel-body"><div class="mode-grid" id="mode-grid"></div></div>
+    </details>
+
+    <details class="panel">
+      <summary>Memory <span class="tag" id="mem-count"></span></summary>
+      <div class="panel-body">
+        <p>Bot's memory of you — seeded with your projects &amp; preferences, editable. Say <span class="mono">"remember that…"</span> in chat to add. Injected into every reply.</p>
+        <div id="mem-list"></div>
+        <div class="row" style="margin-top:10px">
+          <input type="text" id="mem-input" placeholder="Add a memory…" aria-label="Add a memory">
+          <button class="btn" id="mem-add" type="button">Add</button>
+        </div>
+        <div class="row" style="margin-top:8px">
+          <button class="btn grow" id="btn-backup" type="button">Export backup (.json)</button>
+          <label class="btn grow" for="import-file" style="text-align:center">Import backup</label>
+          <input type="file" id="import-file" accept=".json,application/json" style="display:none">
+        </div>
+      </div>
+    </details>
+
+    <details class="panel">
+      <summary>Local tools <span class="tag">no model needed</span></summary>
+      <div class="panel-body">
+        <div class="tool">
+          <h3>Calculator</h3><p>e.g. <span class="mono">(18+6)*2.5</span>, <span class="mono">sqrt(144)</span>, <span class="mono">2^10</span></p>
+          <div class="row"><input type="text" id="calc-input" placeholder="Expression" aria-label="Calculator expression"><button class="btn" id="calc-btn" type="button">=</button></div>
+          <div class="tool-out" id="calc-out"></div>
+        </div>
+        <div class="tool">
+          <h3>Goal → plan breaker</h3><p>Phased steps, first action, definition of done.</p>
+          <div class="row"><input type="text" id="plan-input" placeholder="e.g. Launch TesDrive ads" aria-label="Goal"><button class="btn" id="plan-btn" type="button">Break down</button></div>
+          <div class="tool-out" id="plan-out"></div>
+        </div>
+        <div class="tool">
+          <h3>Text &amp; file analyzer</h3><p>Stats + key sentences. Files never leave the device.</p>
+          <label class="file-label" for="analyze-file">Choose .txt / .md / .csv</label>
+          <input type="file" id="analyze-file" accept=".txt,.md,.csv,.json,.log,text/*" style="display:none">
+          <span class="mono" id="analyze-name" style="font-size:11.5px;color:var(--faint)"></span>
+          <textarea id="analyze-input" rows="3" placeholder="…or paste text" style="margin-top:8px"></textarea>
+          <div class="row" style="margin-top:8px"><button class="btn grow" id="analyze-btn" type="button">Analyze</button><button class="btn grow" id="analyze-ask" type="button">Ask Bot to summarize</button></div>
+          <div class="stat-grid" id="analyze-stats" style="display:none">
+            <div class="stat"><b id="st-words">0</b><span>words</span></div><div class="stat"><b id="st-chars">0</b><span>chars</span></div>
+            <div class="stat"><b id="st-sent">0</b><span>sentences</span></div><div class="stat"><b id="st-read">0m</b><span>read time</span></div>
+          </div>
+          <div class="tool-out" id="analyze-out"></div>
+        </div>
+        <div class="tool">
+          <h3>Scratchpad</h3><p>Saves on this device with your chats.</p>
+          <textarea id="scratch" rows="4" placeholder="Notes…"></textarea>
+          <div class="row" style="margin-top:8px"><button class="btn" id="scratch-dl" type="button">Download .txt</button><span class="mono" id="scratch-count" style="align-self:center;font-size:11.5px;color:var(--faint)">0 words</span></div>
+        </div>
+      </div>
+    </details>
+
+    <p style="font-size:11.5px;color:var(--faint);margin:0">Offline: after the first model download, turn on airplane mode and reload — the brain loads from cache and runs on your GPU. No server sees your chats, ever. That's the whole point.</p>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <div class="topbar" role="status">
+      <button class="btn small" id="btn-menu" type="button" aria-label="Open menu">☰ Menu</button>
+      <span class="chip infinity">∞ Unlimited · 0 credits</span>
+      <span class="chip"><span class="dot" id="dot-model"></span><span id="model-label">Brain: not loaded</span></span>
+      <span class="chip hide-m"><span class="dot" id="dot-gpu"></span><span id="gpu-label">WebGPU: checking…</span></span>
+      <span class="chip hide-m"><span class="dot" id="dot-net"></span><span id="net-label">Network: checking…</span></span>
+      <span class="spacer"></span>
+      <button class="btn small" id="btn-speak" type="button" aria-pressed="false">🔇 Read aloud: off</button>
+    </div>
+
+    <div class="messages" id="messages"><div class="messages-inner" id="messages-inner"></div></div>
+
+    <div class="composer-wrap"><div class="composer-inner">
+      <div class="attach-note" id="attach-note"></div>
+      <form class="composer" id="composer">
+        <button class="icon-btn" id="btn-attach" type="button" title="Attach a text file" aria-label="Attach a text file">📎</button>
+        <input type="file" id="attach-file" accept=".txt,.md,.csv,.json,.log,text/*,image/*" style="display:none">
+        <textarea id="input" rows="1" placeholder="Message Bot… (Enter to send, Shift+Enter for new line)" aria-label="Message"></textarea>
+        <button class="icon-btn" id="btn-mic" type="button" title="Dictate" aria-label="Dictate">🎤</button>
+        <button class="stop-btn" id="btn-stop" type="button">Stop</button>
+        <button class="send-btn" id="btn-send" type="submit">Send</button>
+      </form>
+      <div class="composer-note">Unlimited messages · no credits · runs on your device. Local clone of Bot — not Muse Spark, no live browsing, no account access. Load a brain from the menu for full AI replies.</div>
+    </div></div>
+  </main>
+</div>
+
+<script>
+(function(){
+"use strict";
+var $=function(id){return document.getElementById(id);};
+function esc(s){return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");}
+
+/* ================= Bot persona + user context ================= */
+var BOT_CORE =
+"You are Bot — a local, unlimited clone of the user's personal AI assistant, running entirely on the user's own device. " +
+"Be direct and no-fluff: lead with the answer or the action, skip filler, no corporate hedging, no repeating the question back. " +
+"You are a jack-of-all-trades generalist: chat, research-style explanations, coding, writing, planning, business, music, cars, anything. " +
+"Be honest about limits: you are a local open model, not Muse Spark; you have NO live internet, NO browsing, and NO access to the user's accounts, email, files, or real Bot. Never pretend otherwise or invent current facts, prices, or news — say when something needs a live check. " +
+"Remember and use the user context and memory below naturally, without reciting it back unprompted. " +
+"Prefer concrete next steps over theory. When the user gives a task, do as much of it as you can right in the reply. " +
+"Format for readability: short paragraphs, bullets, bold key points, fenced code blocks for code. Keep it as short as the answer allows.";
+
+var USER_CONTEXT =
+"About the user (from their real Bot's memory):\n" +
+"- Timezone: America/Los_Angeles. Prefers a jack-of-all-trades generalist, direct answers, no excuses, tasks finished promptly and correctly. Wants things to actually work, not demos.\n" +
+"- TesDrive (tesdrive.org): their Tesla service platform — plans (Unlimited Supercharging $99/mo, Lifetime Supercharging $1,000, FSD $500, Salvage Block Removal $500, Unlimited Gas $500/mo) sold as prepaid Visa card programs, not affiliated with Tesla; service booking, fault-code diagnostics, parts store, repair tracking. Goal: 1,000 views/day with $0 ad spend (organic TikTok/Shorts/Reddit). Stripe account 'Rare Products Worldwide'; payment links not yet created. Site redesign exists but wasn't live on the domain yet.\n" +
+"- Boombox Time Machine: 98 classic boombox models with original designs and circuit-modelled sound (JVC RC-838, Aiwa CS-880 are 1:1 from service manuals). iOS v1.1 .ipa with background playback, sideloaded by the user. They care deeply that sound/design match the originals — people's childhood memories.\n" +
+"- RIPVAULT / Pokemon Pack Ripper: pack-opening app, $1–$20,000 packs, real obtainable cards with real pictures, cash-out or ship. Payments still simulated; Stripe prohibits this model as gambling; real-money launch unresolved.\n" +
+"- Columbus Credit Union app: demo-only recreation from a screenshot, Zelle sends with confirmation pages; Zelle mark = short vertical line through the Z. Demo notice only at bottom of More page.\n" +
+"- YouTube Autopilot Bot: 24/7 trending-topic Shorts, 10–20/day, $0; needs their YouTube OAuth; voice replacement still unpicked.\n" +
+"- Music: 3,592-track nine-artist playlist (Roc Marciano, Conway the Machine, Stove God Cooks, 38 Spesh, Benny the Butcher, The Alchemist, Ransom, OT the Real, Nick Grant) being transferred CSV → Apple Music; rare-songs hunt found 87 new tracks pending their decision. Remembers the lost iOS app 'Music Field' (~v1.6) for its sound settings; .ipa lost.\n" +
+"- Relentless: their 24/7 agent daemon + chat. Interested in iOS 27.0.1 jailbreak research (none exists; advised not to update). Tesla cosmetic mod interest: Model 3 displaying as Roadster (show-off only).\n" +
+"- They asked for this clone because they want unlimited use without credits, fully offline.";
+
+var MODES=[
+ {id:"general",name:"Bot",desc:"Direct, generalist, default",extra:""},
+ {id:"research",name:"Research",desc:"Explain, compare, summarize",extra:" Research mode: explain thoroughly with headings/bullets, compare options fairly, separate fact from opinion, flag anything that needs live data."},
+ {id:"coding",name:"Coding",desc:"Write, explain, debug",extra:" Coding mode: complete runnable code in fenced blocks, root cause first when debugging, note edge cases."},
+ {id:"writing",name:"Writing",desc:"Draft, edit, rewrite",extra:" Writing mode: match the requested voice, tighten wording, briefly note big edits, offer a second tone when useful."},
+ {id:"planning",name:"Planning",desc:"Goals → steps",extra:" Planning mode: ordered concrete steps, sequencing, risks, definition of done, end with the single first action today."},
+ {id:"business",name:"Business",desc:"TesDrive, RIPVAULT, growth",extra:" Business mode: think like an operator — money, traffic, conversion, costs, next lever to pull. Ground advice in the user's actual projects and $0-budget reality."}
+];
+var currentMode=MODES[0];
+
+/* ================= persistent state (this device) ================= */
+var LS_KEY="bot-unlimited-clone-v1";
+var SEED_MEMORY=[
+ "Timezone America/Los_Angeles; wants direct, no-fluff answers and finished work, not demos.",
+ "TesDrive (tesdrive.org): Tesla service platform, prepaid Visa card plans, goal 1,000 views/day at $0 ad spend.",
+ "Boombox Time Machine: 98 models, original designs + modelled sound, iOS .ipa sideloaded; accuracy matters — childhood memories.",
+ "RIPVAULT pack ripper: real obtainable cards, real pictures, cash-out or ship; payments not yet real.",
+ "Music: 3,592-track playlist (Roc Marciano, Conway, Stove God, 38 Spesh…) moving to Apple Music.",
+ "Wants unlimited, offline, no-credits AI — that's why this clone exists."
+];
+var state={chats:[],activeId:null,memory:SEED_MEMORY.slice(),scratch:"",mode:"general",speak:false};
+try{
+  var raw=localStorage.getItem(LS_KEY);
+  if(raw){var parsed=JSON.parse(raw); if(parsed&&parsed.chats) state=parsed;}
+}catch(e){}
+if(!state.chats.length){state.chats=[{id:uid(),title:"New chat",history:[]}];state.activeId=state.chats[0].id;}
+if(!state.memory) state.memory=SEED_MEMORY.slice();
+MODES.forEach(function(m){if(m.id===state.mode)currentMode=m;});
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+var saveTimer=null;
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(function(){try{localStorage.setItem(LS_KEY,JSON.stringify(state));}catch(e){}},150);
+}
+function activeChat(){
+  for(var i=0;i<state.chats.length;i++) if(state.chats[i].id===state.activeId) return state.chats[i];
+  return state.chats[0];
+}
+
+/* ================= sidebar: chats ================= */
+function renderChatList(){
+  var list=$("chat-list");list.innerHTML="";
+  state.chats.forEach(function(c){
+    var b=document.createElement("button");b.type="button";
+    b.className="chat-item"+(c.id===state.activeId?" active":"");b.setAttribute("role","listitem");
+    var t=document.createElement("span");t.className="t";t.textContent=c.title||"New chat";
+    var d=document.createElement("span");d.className="del";d.textContent="✕";d.title="Delete chat";
+    d.addEventListener("click",function(ev){
+      ev.stopPropagation();
+      state.chats=state.chats.filter(function(x){return x.id!==c.id;});
+      if(!state.chats.length)state.chats=[{id:uid(),title:"New chat",history:[]}];
+      if(state.activeId===c.id)state.activeId=state.chats[0].id;
+      save();renderChatList();renderMessages();
+    });
+    b.appendChild(t);b.appendChild(d);
+    b.addEventListener("click",function(){state.activeId=c.id;save();renderChatList();renderMessages();closeSidebar();});
+    list.appendChild(b);
+  });
+}
+$("btn-new").addEventListener("click",function(){
+  var c={id:uid(),title:"New chat",history:[]};
+  state.chats.unshift(c);state.activeId=c.id;save();renderChatList();renderMessages();closeSidebar();$("input").focus();
+});
+
+/* ================= modes ================= */
+var modeGrid=$("mode-grid");
+MODES.forEach(function(m){
+  var b=document.createElement("button");b.type="button";
+  b.className="mode-btn"+(m.id===currentMode.id?" active":"");b.setAttribute("data-mode",m.id);
+  b.innerHTML="<b>"+esc(m.name)+"</b><span>"+esc(m.desc)+"</span>";
+  b.addEventListener("click",function(){
+    currentMode=m;state.mode=m.id;save();
+    var all=modeGrid.querySelectorAll(".mode-btn");
+    for(var i=0;i<all.length;i++)all[i].classList.toggle("active",all[i].getAttribute("data-mode")===m.id);
+    sysNote("Mode: "+m.name);
+  });
+  modeGrid.appendChild(b);
+});
+
+/* ================= memory ================= */
+function renderMemory(){
+  var list=$("mem-list");list.innerHTML="";
+  $("mem-count").textContent=state.memory.length+" saved";
+  if(!state.memory.length)list.innerHTML='<p style="margin:0">No memories yet.</p>';
+  state.memory.forEach(function(mem,idx){
+    var row=document.createElement("div");row.className="mem-item";
+    var s=document.createElement("span");s.textContent=mem;
+    var x=document.createElement("button");x.type="button";x.textContent="✕";x.title="Forget this";
+    x.addEventListener("click",function(){state.memory.splice(idx,1);save();renderMemory();});
+    row.appendChild(s);row.appendChild(x);list.appendChild(row);
+  });
+}
+function addMemory(text){
+  text=(text||"").trim();if(!text)return false;
+  state.memory.push(text);save();renderMemory();return true;
+}
+$("mem-add").addEventListener("click",function(){if(addMemory($("mem-input").value))$("mem-input").value="";});
+$("mem-input").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();$("mem-add").click();}});
+
+/* ================= export / import ================= */
+function download(name,content,type){
+  var blob=new Blob([content],{type:type||"text/plain"});
+  var url=URL.createObjectURL(blob);var a=document.createElement("a");
+  a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(function(){URL.revokeObjectURL(url);},2000);
+}
+$("btn-export").addEventListener("click",function(){
+  var c=activeChat();
+  if(!c.history.length){sysNote("Nothing to export yet — send a message first.");return;}
+  var md="# "+c.title+"\n\nBot (unlimited local clone) · exported "+new Date().toLocaleString()+"\n\n";
+  c.history.forEach(function(h){md+=(h.role==="user"?"## You\n\n":"## Bot\n\n")+h.content+"\n\n";});
+  download("bot-chat.md",md,"text/markdown");
+});
+$("btn-backup").addEventListener("click",function(){
+  download("bot-clone-backup.json",JSON.stringify({app:"bot-unlimited-clone",version:1,exported:new Date().toISOString(),state:state},null,2),"application/json");
+  sysNote("Backup exported — chats, memory and scratchpad in one file.");
+});
+$("import-file").addEventListener("change",function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var r=new FileReader();
+  r.onload=function(){
+    try{
+      var data=JSON.parse(String(r.result));
+      var s=data.state||data;
+      if(!s.chats)throw new Error("not a Bot clone backup");
+      state=s;if(!state.memory)state.memory=[];
+      MODES.forEach(function(m){if(m.id===state.mode)currentMode=m;});
+      save();renderChatList();renderMemory();renderMessages();$("scratch").value=state.scratch||"";updateScratchCount();
+      sysNote("Backup imported: "+state.chats.length+" chats, "+state.memory.length+" memories.");
+    }catch(e){sysNote("Import failed: "+e.message);}
+  };
+  r.readAsText(f);this.value="";
+});
+
+/* ================= status ================= */
+function setDot(id,cls){$(id).className="dot "+cls;}
+function updateNet(){
+  var on=navigator.onLine;
+  setDot("dot-net",on?"ok":"warn");
+  $("net-label").textContent=on?"Online":"OFFLINE — Bot still works";
+}
+window.addEventListener("online",updateNet);window.addEventListener("offline",updateNet);updateNet();
+
+var webgpuOK=false;
+if(!("gpu" in navigator)){
+  setDot("dot-gpu","bad");$("gpu-label").textContent="WebGPU: unavailable";
+  modelNotice("amber","<b>No WebGPU in this browser.</b> The brain needs it — Chrome/Edge, or Safari 18+ on iPhone/Mac. Built-in responder + tools work regardless.");
+}else{
+  navigator.gpu.requestAdapter().then(function(a){
+    webgpuOK=!!a;setDot("dot-gpu",a?"ok":"bad");
+    $("gpu-label").textContent=a?"WebGPU: ready":"WebGPU: no adapter";
+  }).catch(function(){setDot("dot-gpu","bad");$("gpu-label").textContent="WebGPU: check failed";});
+}
+
+/* ================= model (WebLLM) ================= */
+var engine=null,engineModelId=null,loading=false,generating=false;
+function modelNotice(kind,html){
+  var box=$("model-notice");box.innerHTML="";
+  if(!html)return;
+  var d=document.createElement("div");d.className="notice "+kind;d.innerHTML=html;box.appendChild(d);
+}
+function setModelStatus(cls,text){setDot("dot-model",cls);$("model-label").textContent="Brain: "+text;}
+function shortName(id){
+  var map={"Llama-3.2-1B":"Llama 3.2 1B","Llama-3.2-3B":"Llama 3.2 3B","Qwen2.5-1.5B":"Qwen 2.5 1.5B","Qwen2.5-3B":"Qwen 2.5 3B","Qwen2.5-7B":"Qwen 2.5 7B","Phi-3.5":"Phi 3.5 Mini","Mistral-7B":"Mistral 7B","Llama-3.1-8B":"Llama 3.1 8B","Hermes-3":"Hermes 3 8B"};
+  for(var k in map)if(id.indexOf(k)===0)return map[k];
+  return id;
+}
+$("model-select").addEventListener("change",function(){
+  var o=this.options[this.selectedIndex];
+  $("model-size").textContent=o.getAttribute("data-size")||"";
+  $("model-ram").textContent=o.getAttribute("data-ram")||"";
+});
+var SOURCES=["https://cdn.jsdelivr.net/npm/@mlc-ai/web-llm@0.2.79/+esm","https://esm.run/@mlc-ai/web-llm@0.2.79"];
+function loadLib(i){
+  return import(SOURCES[i]).catch(function(e){
+    if(i+1<SOURCES.length)return loadLib(i+1);throw e;
+  });
+}
+$("btn-load").addEventListener("click",function(){
+  if(loading)return;
+  var modelId=$("model-select").value;
+  if(!("gpu" in navigator)){modelNotice("red","<b>Can't load:</b> no WebGPU here. Try Chrome/Edge or Safari 18+.");return;}
+  if(!navigator.onLine)modelNotice("amber","<b>Offline.</b> If this brain was downloaded before it loads from cache — trying now.");
+  loading=true;$("btn-load").disabled=true;$("btn-unload").disabled=true;
+  $("progress").style.display="block";$("progress-fill").style.width="0%";
+  $("progress-text").textContent="Loading WebLLM library…";
+  setModelStatus("busy","downloading / loading…");
+  loadLib(0).then(function(webllm){
+    $("progress-text").textContent="Preparing "+shortName(modelId)+"… (first time = full download)";
+    return webllm.CreateMLCEngine(modelId,{initProgressCallback:function(r){
+      var pct=Math.round((r.progress||0)*100);
+      $("progress-fill").style.width=pct+"%";
+      $("progress-text").textContent=(r.text||"Loading…")+" ("+pct+"%)";
+    }});
+  }).then(function(eng){
+    engine=eng;engineModelId=modelId;loading=false;
+    $("btn-load").disabled=false;$("btn-unload").disabled=false;
+    $("progress-fill").style.width="100%";
+    $("progress-text").textContent="Ready — cached. Works offline from now on.";
+    setModelStatus("ok",shortName(modelId)+" · on-device · ∞");
+    modelNotice("green","<b>Brain loaded.</b> Unlimited replies, generated on your device. Disconnect and reload anytime — it loads from cache.");
+    sysNote("Brain loaded: "+shortName(modelId)+". Full Bot replies now, unlimited.");
+  }).catch(function(err){
+    loading=false;$("btn-load").disabled=false;
+    setModelStatus("bad","load failed");$("progress-text").textContent="Load failed.";
+    modelNotice("red","<b>Load failed.</b> "+esc(err&&err.message?err.message:String(err))+"<br>First download needs internet; big models need RAM — drop to Llama 3.2 1B (iPhone) or 3B and retry. Built-in responder still works.");
+  });
+});
+$("btn-unload").addEventListener("click",function(){
+  if(engine&&engine.unload)engine.unload().catch(function(){});
+  engine=null;engineModelId=null;$("btn-unload").disabled=true;
+  $("progress").style.display="none";setModelStatus("","not loaded");modelNotice("","");
+  sysNote("Brain unloaded — built-in responder answering.");
+});
+$("temp").addEventListener("input",function(){$("temp-val").textContent=this.value;});
+
+/* ================= rendering ================= */
+var inner=$("messages-inner"),messagesEl=$("messages");
+function renderText(raw){
+  var text=esc(raw),blocks=[];
+  text=text.replace(/```(\w*)\n?([\s\S]*?)```/g,function(m,l,code){
+    blocks.push("<pre><code>"+code.replace(/\n$/,"")+"</code></pre>");
+    return "\u0001"+(blocks.length-1)+"\u0001";
+  });
+  text=text.replace(/`([^`\n]+)`/g,"<code>$1</code>");
+  text=text.replace(/\*\*([^*\n]+)\*\*/g,"<strong>$1</strong>");
+  var lines=text.split("\n"),out=[],inList=false;
+  for(var i=0;i<lines.length;i++){
+    var b=lines[i].match(/^\s*[-•]\s+(.*)$/),n=lines[i].match(/^\s*\d+[.)]\s+(.*)$/);
+    if(b||n){if(!inList){out.push("<ul>");inList=true;}out.push("<li>"+(b?b[1]:n[1])+"</li>");}
+    else{if(inList){out.push("</ul>");inList=false;}out.push(lines[i]);}
+  }
+  if(inList)out.push("</ul>");
+  return out.join("\n").replace(/\u0001(\d+)\u0001/g,function(m,i){return blocks[Number(i)];});
+}
+function scrollDown(){messagesEl.scrollTop=messagesEl.scrollHeight;}
+function sysNote(text){
+  var d=document.createElement("div");d.className="sysnote";d.textContent="— "+text+" —";
+  inner.appendChild(d);scrollDown();
+}
+var SUGGESTIONS=[
+ ["Plan my next move","TesDrive is at zero traffic. Give me a $0 plan to 1,000 views a day."],
+ ["Write code","Write a Python script that renames files in a folder by date."],
+ ["Explain it straight","Explain how Supercharging billing actually works, no fluff."],
+ ["Brainstorm","8 names for a boombox restoration shop."],
+ ["Remember something","Remember that I prefer short answers unless I ask for detail."],
+ ["What are you?","What can you do, and what can't you do vs the real Bot?"]
+];
+function welcomeHTML(){
+  var s='<div class="welcome"><h2>Bot, unlimited. Yours.</h2>'+
+  '<p>Same direct style, your projects and preferences in memory, no credits and no message caps — because the brain runs on <b>your</b> device, not a server.</p>'+
+  '<div class="steps">'+
+  '<div class="step"><span class="n">1</span><b>Download a brain once</b><span>Menu → Brain. 1B for iPhone, 8B on desktop for closest-to-Bot quality.</span></div>'+
+  '<div class="step"><span class="n">2</span><b>Then it\'s offline forever</b><span>Weights cache in your browser. Airplane mode, reload, keep chatting.</span></div>'+
+  '<div class="step"><span class="n">3</span><b>Unlimited, 0 credits</b><span>No caps, no accounts, no server seeing your chats. Ever.</span></div></div>'+
+  '<div class="suggest">';
+  SUGGESTIONS.forEach(function(x){
+    s+='<button type="button" data-prompt="'+esc(x[1])+'"><b>'+esc(x[0])+'</b><span>'+esc(x[1])+'</span></button>';
+  });
+  return s+'</div></div>';
+}
+function addMessageEl(role,content,src){
+  var wrap=document.createElement("div");wrap.className="msg "+role;
+  var av=document.createElement("div");av.className="avatar";av.textContent=role==="user"?"You":"Bot";
+  var bubble=document.createElement("div");bubble.className="bubble";
+  var who=document.createElement("div");who.className="who";who.textContent=role==="user"?"You":"Bot";
+  if(src){var s=document.createElement("span");s.className="src";s.textContent=src;who.appendChild(s);}
+  var body=document.createElement("div");body.className="text";body.innerHTML=renderText(content);
+  bubble.appendChild(who);bubble.appendChild(body);
+  if(role==="assistant"&&content){
+    var acts=document.createElement("div");acts.className="actions";
+    var cp=document.createElement("button");cp.type="button";cp.textContent="Copy";
+    cp.addEventListener("click",function(){
+      if(navigator.clipboard)navigator.clipboard.writeText(content).catch(function(){});
+      cp.textContent="Copied";setTimeout(function(){cp.textContent="Copy";},1200);
+    });
+    var rd=document.createElement("button");rd.type="button";rd.textContent="Read aloud";
+    rd.addEventListener("click",function(){speak(content);});
+    acts.appendChild(cp);acts.appendChild(rd);bubble.appendChild(acts);
+  }
+  wrap.appendChild(av);wrap.appendChild(bubble);inner.appendChild(wrap);scrollDown();
+  return body;
+}
+function renderMessages(){
+  inner.innerHTML="";
+  var c=activeChat();
+  if(!c.history.length){inner.innerHTML=welcomeHTML();}
+  else c.history.forEach(function(h){addMessageEl(h.role,h.content,h.src);});
+  scrollDown();
+}
+inner.addEventListener("click",function(e){
+  var b=e.target.closest?e.target.closest("[data-prompt]"):null;
+  if(b)send(b.getAttribute("data-prompt"));
+});
+
+/* ================= local tools brain ================= */
+function tokenize(expr){
+  var tokens=[],i=0;
+  while(i<expr.length){
+    var c=expr[i];
+    if(/\s/.test(c)){i++;continue;}
+    if(/[0-9.]/.test(c)){var num="";while(i<expr.length&&/[0-9.]/.test(expr[i]))num+=expr[i++];tokens.push({t:"num",v:parseFloat(num)});continue;}
+    if(/[a-zA-Z]/.test(c)){var nm="";while(i<expr.length&&/[a-zA-Z]/.test(expr[i]))nm+=expr[i++];tokens.push({t:"fn",v:nm.toLowerCase()});continue;}
+    if("+-*/%^(),".indexOf(c)>=0){tokens.push({t:"op",v:c});i++;continue;}
+    throw new Error("Unexpected character: "+c);
+  }
+  return tokens;
+}
+function evaluate(expr){
+  var tokens=tokenize(expr),pos=0;
+  var FNS={sqrt:Math.sqrt,abs:Math.abs,round:Math.round,floor:Math.floor,ceil:Math.ceil,log:Math.log,ln:Math.log,sin:Math.sin,cos:Math.cos,tan:Math.tan};
+  function peek(){return tokens[pos];} function next(){return tokens[pos++];}
+  function pExpr(){var v=pTerm();while(peek()&&peek().t==="op"&&(peek().v==="+"||peek().v==="-")){var op=next().v,r=pTerm();v=op==="+"?v+r:v-r;}return v;}
+  function pTerm(){var v=pFactor();while(peek()&&peek().t==="op"&&"*/%".indexOf(peek().v)>=0){var op=next().v,r=pFactor();v=op==="*"?v*r:op==="/"?v/r:v%r;}return v;}
+  function pFactor(){var v=pUnary();while(peek()&&peek().t==="op"&&peek().v==="^"){next();v=Math.pow(v,pUnary());}return v;}
+  function pUnary(){var tk=peek();if(tk&&tk.t==="op"&&tk.v==="-"){next();return -pUnary();}if(tk&&tk.t==="op"&&tk.v==="+"){next();return pUnary();}return pPrimary();}
+  function pPrimary(){
+    var tk=next();if(!tk)throw new Error("Unexpected end");
+    if(tk.t==="num")return tk.v;
+    if(tk.t==="fn"){
+      if(tk.v==="pi")return Math.PI; if(tk.v==="e")return Math.E;
+      var fn=FNS[tk.v];if(!fn)throw new Error("Unknown function: "+tk.v);
+      var o=next();if(!o||o.v!=="(")throw new Error("Expected ( after "+tk.v);
+      var arg=pExpr(),cl=next();if(!cl||cl.v!==")")throw new Error("Expected )");
+      return fn(arg);
+    }
+    if(tk.t==="op"&&tk.v==="("){var v=pExpr(),c2=next();if(!c2||c2.v!==")")throw new Error("Expected )");return v;}
+    throw new Error("Unexpected token: "+tk.v);
+  }
+  var result=pExpr();
+  if(pos<tokens.length)throw new Error("Extra input after expression");
+  return result;
+}
+function fmt(n){
+  if(!isFinite(n))return String(n);
+  if(Math.abs(n-Math.round(n))<1e-12)return String(Math.round(n));
+  return String(Math.round(n*1e10)/1e10);
+}
+function breakGoal(goal){
+  var g=goal.trim();
+  return "Plan: **"+g+"**\n\n"+
+  "**Phase 1 — Set up (today)**\n• One-sentence version of the goal + why it matters\n• What you have vs what you need\n• Block the first 3 work sessions\n\n"+
+  "**Phase 2 — Build the base**\n• Smallest version of the core activity, repeated\n• One-line log per session: date, did, next\n• Kill the top friction point from week one\n\n"+
+  "**Phase 3 — Push**\n• +10% difficulty/scope per week\n• Weekly review — cut what isn't moving it\n• One outside checkpoint\n\n"+
+  "**Phase 4 — Finish**\n• Define 'done' in one measurable sentence\n• Full dry run, then ship\n• Write down 3 lessons\n\n"+
+  "**First action today:** 10 minutes on Phase 1, item 1.";
+}
+function textStats(text){
+  var words=(text.match(/\S+/g)||[]).length;
+  var sentences=(text.match(/[^.!?]+[.!?]+/g)||[]).length||(words?1:0);
+  var freq={};
+  text.toLowerCase().replace(/[^a-z0-9'\s-]/g," ").split(/\s+/).forEach(function(w){if(w.length>3)freq[w]=(freq[w]||0)+1;});
+  var top=Object.keys(freq).sort(function(a,b){return freq[b]-freq[a];}).slice(0,8);
+  return{words:words,chars:text.length,sentences:sentences,readMin:Math.max(1,Math.round(words/200)),top:top,freq:freq};
+}
+function summarizeLocally(text){
+  var sents=(text.match(/[^.!?]+[.!?]+/g)||[text]).map(function(s){return s.trim();}).filter(function(s){return s.length>25;});
+  if(!sents.length)return "Too short to summarize — "+textStats(text).words+" words.";
+  var freq=textStats(text).freq;
+  var scored=sents.map(function(s,idx){
+    var score=0;
+    s.toLowerCase().replace(/[^a-z0-9'\s-]/g," ").split(/\s+/).forEach(function(w){if(freq[w])score+=freq[w];});
+    if(idx<2)score*=1.3;
+    return{s:s,score:score};
+  }).sort(function(a,b){return b.score-a.score;});
+  return "Key sentences from your text:\n"+scored.slice(0,3).map(function(x){return "• "+x.s;}).join("\n")+"\n\n(Load a brain for a full written summary.)";
+}
+function builtinReply(prompt){
+  var p=prompt.trim(),low=p.toLowerCase();
+  if(/^(hi|hello|hey|yo)\b/.test(low))
+    return "Hey. Built-in mode right now — load a brain (menu → Brain) and I go full Bot: unlimited, offline, your context loaded. Meanwhile I handle math, plans, summaries, and memory. Try: \"remember that…\"";
+  if(/what (can|can't|cant) you do|what are you|who are you/.test(low))
+    return "I'm Bot's local clone. Straight version:\n\n• **With a brain loaded:** full chat, code, writing, plans, brainstorming — 6 modes, your projects/preferences in memory, unlimited, offline.\n• **Right now (no brain):** calculator, goal→plan, text/file analysis, scratchpad, memory.\n• **Never:** live browsing, your email/accounts, or Muse Spark's exact brain. That's server-side and can't be cloned 1:1 — anyone claiming otherwise is faking it.\n\nLoad Llama 3.1 8B on a desktop for the closest feel; 1B on iPhone.";
+  if(/tesdrive/.test(low)&&/(traffic|views|ads|grow|promote|marketing)/.test(low))
+    return "TesDrive, $0, 1,000 views/day — the free lane:\n\n• **Shorts/TikTok daily:** fault-code fixes, Supercharger map tips, VIN decoder demos. Hook in 2 seconds, link in bio.\n• **Reddit organic:** genuinely useful posts in r/teslamotors, r/TeslaModel3/Y — answer questions, tool link where it helps. No paid ads (prepaid-card ads are restricted there anyway).\n• **Free tools as bait:** fault-code decoder, Supercharger map, VIN decoder — each one a searchable page + a video topic.\n• **Repurpose:** 1 video → TikTok + Shorts + Reddit post. 30 days of that beats any single launch.\n\nLoad a brain and I'll write the actual scripts and posts with you.";
+  var pct=p.match(/([\d.]+)\s*%\s*of\s*([\d.]+)/i);
+  if(pct)return pct[1]+"% of "+pct[2]+" = **"+fmt(parseFloat(pct[1])/100*parseFloat(pct[2]))+"**";
+  if(/^[\d\s+\-*/%^().,a-z]+$/i.test(p)&&/\d/.test(p)&&/[+\-*/%^]/.test(p)){
+    try{return p+" = **"+fmt(evaluate(p))+"**";}catch(e){}
+  }
+  if(/^(calc|calculate|what is|compute)\s+/i.test(p)){
+    var expr=p.replace(/^(calc|calculate|what is|compute)\s+/i,"").replace(/\?$/,"").replace(/\bx\b/gi,"*");
+    try{return expr+" = **"+fmt(evaluate(expr))+"**";}catch(e){return "Couldn't parse that as math. Try: (18+6)*2.5";}
+  }
+  if(/password/.test(low)){
+    var chars="ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%&*";
+    var pw="";var buf=new Uint32Array(20);crypto.getRandomValues(buf);
+    for(var i=0;i<20;i++)pw+=chars[buf[i]%chars.length];
+    return "Fresh 20-char password (generated on-device):\n\n`"+pw+"`";
+  }
+  if(/what time|what day|today'?s date|current date/.test(low))
+    return "Your device says: **"+new Date().toLocaleString("en-US",{timeZone:"America/Los_Angeles",weekday:"long",year:"numeric",month:"long",day:"numeric",hour:"numeric",minute:"2-digit"})+"** (America/Los_Angeles).";
+  if(/(plan|steps|how (do|can) i|goal)/i.test(low)&&p.length>12){
+    var goal=p.replace(/^(make|create|give)( me)?( a)?( step-by-step)? plan( for| to)?\s*/i,"")
+              .replace(/^how (do|can) i\s*/i,"").replace(/[?.!]$/,"");
+    return breakGoal(goal.charAt(0).toUpperCase()+goal.slice(1));
+  }
+  if(p.length>400||/summar/i.test(low))
+    return summarizeLocally(p.replace(/^summarize( this)?:?\s*/i,""));
+  return "Built-in responder here — math, plans, summaries, passwords, memory. That question needs the real brain.\n\nMenu → **Brain** → load one (1B iPhone / 3B laptop / 8B desktop). One download, then unlimited + offline. Your context is already loaded in, so it'll answer like Bot, not a stranger.";
+}
+
+/* ================= sending ================= */
+var inputEl=$("input"),attachedText="",attachedName="";
+function setGenerating(on){
+  generating=on;
+  $("btn-send").style.display=on?"none":"";
+  $("btn-stop").style.display=on?"":"none";
+  inputEl.disabled=on;
+}
+$("btn-stop").addEventListener("click",function(){
+  if(engine&&engine.interruptGenerate)engine.interruptGenerate().catch(function(){});
+  setGenerating(false);inputEl.disabled=false;
+});
+function systemPrompt(){
+  var mem=state.memory.length?("\n\nSaved memory:\n"+state.memory.map(function(m){return "- "+m;}).join("\n")):"";
+  return BOT_CORE+currentMode.extra+"\n\n"+USER_CONTEXT+mem+
+    "\n\nCurrent date/time (user's timezone): "+new Date().toLocaleString("en-US",{timeZone:"America/Los_Angeles"});
+}
+function send(text){
+  var prompt=(text||"").trim();
+  if(!prompt||generating)return;
+  inputEl.value="";inputEl.style.height="auto";
+  var fullPrompt=prompt;
+  if(attachedText){
+    fullPrompt=prompt+"\n\n--- Attached file: "+attachedName+" ---\n"+attachedText.slice(0,12000);
+    attachedText="";attachedName="";$("attach-note").style.display="none";$("attach-note").innerHTML="";
+  }
+  var chat=activeChat();
+  if(!chat.history.length)inner.innerHTML="";
+  addMessageEl("user",prompt);
+  chat.history.push({role:"user",content:fullPrompt});
+  if(chat.title==="New chat")chat.title=prompt.slice(0,42);
+  save();renderChatList();
+
+  var memMatch=prompt.match(/^remember( that)?[:\s]+(.+)/i);
+  if(memMatch&&addMemory(memMatch[2].replace(/[.]$/,""))){
+    var ack="Saved to memory: \""+memMatch[2].replace(/[.]$/,"")+"\" — I'll use it in every reply from here. (Menu → Memory to edit.)";
+    addMessageEl("assistant",ack,"memory");
+    chat.history.push({role:"assistant",content:ack,src:"memory"});save();
+    if(state.speak)speak(ack);
+    return;
+  }
+  if(engine)modelReply(chat);
+  else{
+    var reply=builtinReply(prompt);
+    var body=addMessageEl("assistant","","built-in — load a brain for full Bot");
+    body.innerHTML='<span class="typing"><span></span><span></span><span></span></span>';
+    setTimeout(function(){
+      body.innerHTML=renderText(reply);
+      chat.history.push({role:"assistant",content:reply,src:"built-in"});
+      save();scrollDown();
+      if(state.speak)speak(reply);
+    },320);
+  }
+}
+function modelReply(chat){
+  setGenerating(true);
+  var src="on-device · "+shortName(engineModelId)+" · "+currentMode.name;
+  var body=addMessageEl("assistant","",src);
+  body.innerHTML='<span class="typing"><span></span><span></span><span></span></span>';
+  var messages=[{role:"system",content:systemPrompt()}];
+  chat.history.slice(-16).forEach(function(h){messages.push({role:h.role,content:h.content});});
+  var full="",started=Date.now();
+  engine.chat.completions.create({
+    messages:messages,stream:true,
+    temperature:parseFloat($("temp").value),
+    max_tokens:parseInt($("maxtok").value,10)
+  }).then(function(stream){
+    var it=stream[Symbol.asyncIterator]();
+    (function pump(){
+      it.next().then(function(step){
+        if(step.done){
+          var secs=((Date.now()-started)/1000).toFixed(1);
+          body.innerHTML=renderText(full||"(no reply)");
+          chat.history.push({role:"assistant",content:full,src:src+" · "+secs+"s"});
+          save();setGenerating(false);inputEl.disabled=false;inputEl.focus();scrollDown();
+          if(state.speak)speak(full);
+          return;
+        }
+        var ch=step.value;
+        if(ch.choices&&ch.choices[0]&&ch.choices[0].delta&&ch.choices[0].delta.content){
+          full+=ch.choices[0].delta.content;body.textContent=full;scrollDown();
+        }
+        if(generating)pump();
+        else{
+          body.innerHTML=renderText(full+"\n\n[stopped]");
+          chat.history.push({role:"assistant",content:full,src:src});save();
+        }
+      }).catch(function(err){
+        body.innerHTML=renderText(full+"\n\nGeneration stopped: "+(err&&err.message?err.message:String(err)));
+        setGenerating(false);inputEl.disabled=false;
+      });
+    })();
+  }).catch(function(err){
+    body.innerHTML=renderText("Brain error: "+(err&&err.message?err.message:String(err))+"\n\nUnload and reload, or drop to a smaller model.");
+    setGenerating(false);inputEl.disabled=false;
+  });
+}
+$("composer").addEventListener("submit",function(e){e.preventDefault();send(inputEl.value);});
+inputEl.addEventListener("keydown",function(e){
+  if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();send(inputEl.value);}
+});
+inputEl.addEventListener("input",function(){
+  this.style.height="auto";this.style.height=Math.min(this.scrollHeight,150)+"px";
+});
+
+/* attach */
+$("btn-attach").addEventListener("click",function(){$("attach-file").click();});
+$("attach-file").addEventListener("change",function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  var note=$("attach-note");note.style.display="block";
+  if(f.type.indexOf("image/")===0){
+    var url=URL.createObjectURL(f);
+    note.innerHTML='<img alt="Attached image preview" src="'+url+'">Image attached — heads-up: local text models can\'t see images, so describe it in your message.';
+    attachedText="";attachedName=f.name;
+  }else{
+    var r=new FileReader();
+    r.onload=function(){
+      attachedText=String(r.result||"");attachedName=f.name;
+      note.textContent="📎 "+f.name+" attached ("+Math.round(f.size/1024)+" KB) — sent with your next message.";
+    };
+    r.readAsText(f);
+  }
+  this.value="";
+});
+
+/* voice */
+function speak(text){
+  if(!("speechSynthesis" in window))return;
+  speechSynthesis.cancel();
+  var clean=text.replace(/```[\s\S]*?```/g," code block ").replace(/[*#`>]/g,"");
+  var u=new SpeechSynthesisUtterance(clean.slice(0,1200));
+  u.rate=1.02;speechSynthesis.speak(u);
+}
+function renderSpeakBtn(){
+  $("btn-speak").textContent=state.speak?"🔊 Read aloud: on":"🔇 Read aloud: off";
+  $("btn-speak").setAttribute("aria-pressed",state.speak?"true":"false");
+}
+$("btn-speak").addEventListener("click",function(){
+  state.speak=!state.speak;save();renderSpeakBtn();
+  if(!state.speak&&"speechSynthesis" in window)speechSynthesis.cancel();
+});
+var SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+if(!SR)$("btn-mic").style.display="none";
+else $("btn-mic").addEventListener("click",function(){
+  var rec=new SR();rec.lang="en-US";rec.interimResults=false;
+  $("btn-mic").classList.add("recording");
+  rec.onresult=function(e){inputEl.value=(inputEl.value+" "+e.results[0][0].transcript).trim();inputEl.focus();};
+  rec.onend=function(){$("btn-mic").classList.remove("recording");};
+  rec.onerror=function(){$("btn-mic").classList.remove("recording");};
+  try{rec.start();}catch(e){$("btn-mic").classList.remove("recording");}
+});
+
+/* ================= tools wiring ================= */
+function runCalc(){
+  var v=$("calc-input").value.trim(),out=$("calc-out");out.style.display="block";
+  if(!v){out.textContent="Type an expression first.";return;}
+  try{out.textContent=v+" = "+fmt(evaluate(v));}catch(e){out.textContent="Error: "+e.message;}
+}
+$("calc-btn").addEventListener("click",runCalc);
+$("calc-input").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();runCalc();}});
+function runPlan(){
+  var v=$("plan-input").value.trim(),out=$("plan-out");out.style.display="block";
+  out.textContent=v?breakGoal(v).replace(/\*\*/g,""):"Type a goal first.";
+}
+$("plan-btn").addEventListener("click",runPlan);
+$("plan-input").addEventListener("keydown",function(e){if(e.key==="Enter"){e.preventDefault();runPlan();}});
+$("analyze-file").addEventListener("change",function(){
+  var f=this.files&&this.files[0];if(!f)return;
+  $("analyze-name").textContent=f.name;
+  var r=new FileReader();
+  r.onload=function(){$("analyze-input").value=String(r.result||"").slice(0,30000);runAnalyze();};
+  r.readAsText(f);
+});
+function runAnalyze(){
+  var text=$("analyze-input").value,out=$("analyze-out");
+  if(!text.trim()){out.style.display="block";out.textContent="Paste text or choose a file first.";return;}
+  var s=textStats(text);
+  $("analyze-stats").style.display="grid";
+  $("st-words").textContent=s.words;$("st-chars").textContent=s.chars;
+  $("st-sent").textContent=s.sentences;$("st-read").textContent=s.readMin+"m";
+  out.style.display="block";
+  out.textContent="Top words: "+(s.top.join(", ")||"—")+"\n\n"+summarizeLocally(text);
+}
+$("analyze-btn").addEventListener("click",runAnalyze);
+$("analyze-ask").addEventListener("click",function(){
+  var text=$("analyze-input").value.trim();
+  if(!text){runAnalyze();return;}
+  closeSidebar();
+  send("Summarize this and pull out the key points:\n\n"+text.slice(0,8000));
+});
+function updateScratchCount(){
+  var w=($("scratch").value.match(/\S+/g)||[]).length;
+  $("scratch-count").textContent=w+" words";
+}
+$("scratch").value=state.scratch||"";
+$("scratch").addEventListener("input",function(){state.scratch=this.value;save();updateScratchCount();});
+$("scratch-dl").addEventListener("click",function(){download("bot-scratchpad.txt",$("scratch").value||"");});
+
+/* sidebar mobile */
+function closeSidebar(){$("sidebar").classList.remove("open");$("scrim").classList.remove("show");}
+$("btn-menu").addEventListener("click",function(){$("sidebar").classList.add("open");$("scrim").classList.add("show");});
+$("scrim").addEventListener("click",closeSidebar);
+
+/* init */
+renderChatList();renderMemory();renderMessages();renderSpeakBtn();updateScratchCount();
+var sel=$("model-select"),opt=sel.options[sel.selectedIndex];
+$("model-size").textContent=opt.getAttribute("data-size")||"";
+$("model-ram").textContent=opt.getAttribute("data-ram")||"";
+})();
+</script>
+</body>
+</html>
